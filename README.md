@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # MojoCatering-Database-Lecture-
 Untuk tugas Database Lecture
 
@@ -16,9 +15,3 @@ Untuk tugas Database Lecture
 npm install
 npm run dev
 ```
-
-Untuk membuat build produksi, jalankan `npm run build`. Hasil build tersedia di `dist/`.
-=======
-# MojoCatering-Database
-Untuk tugas Database Lecture
->>>>>>> origin/main
