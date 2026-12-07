@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sales Report — Mojo Kitchen Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/admin.css" />
+  </head>
+  <body data-admin-page="report">
+    <div class="admin-shell">
+      <aside class="admin-sidebar" aria-label="Admin navigation">
+        <div>
+          <a href="/admin/dashboard.html" class="admin-brand">
+            Mojo<br />Kitchen<span class="admin-brand__dot"></span>
+          </a>
+          <p class="admin-nav-caption">Menu</p>
+          <nav class="admin-nav">
+            <a href="/admin/dashboard.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Dashboard</span></span></a>
+            <a href="/admin/menu.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Product</span></span><span>&#9662;</span></a>
+            <div class="admin-nav__sublist">
+              <a href="/admin/menu.html" class="admin-nav__sublink">Menu</a>
+              <a href="/admin/menu.html?action=add" class="admin-nav__sublink">Add Menu</a>
+            </div>
+            <a href="/admin/orders.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Order</span></span><span>&#9662;</span></a>
+            <div class="admin-nav__sublist">
+              <a href="/admin/orders.html" class="admin-nav__sublink">Transaction</a>
+              <a href="/admin/orders.html?tab=invoices" class="admin-nav__sublink">Invoices</a>
+              <a href="/admin/orders.html?tab=create" class="admin-nav__sublink">Create Invoice</a>
+            </div>
+            <a href="/admin/users.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Users</span></span></a>
+            <a href="/admin/report.html" class="admin-nav__link admin-nav__link--active"><span class="admin-nav__link-left"><span>Report</span></span></a>
+            <a href="/admin/settings.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Setting</span></span></a>
+          </nav>
+        </div>
+        <p class="admin-sidebar__footer">&copy; 2026 Mojo Kitchen</p>
+      </aside>
+
+      <div class="admin-body">
+        <header class="admin-topbar">
+          <div class="admin-topbar__left">
+            <span style="font-size:13px;color:#6b7280;">PostgreSQL Catering Analytics Summary</span>
+          </div>
+          <div class="admin-topbar__right">
+            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Notifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <div class="admin-user-wrap">
+              <button type="button" class="admin-user-btn" id="adminUserBtn">
+                <img src="/images/icon-account.svg" alt="" width="34" height="34" />
+                <span id="adminUserName">Admin Demo</span>
+                <span>&#9662;</span>
+              </button>
+              <div class="admin-dropdown" id="adminDropdown" hidden>
+                <a href="/customer/index.html" class="admin-dropdown__item">Customer Homepage</a>
+                <a href="/courier/dashboard.html" class="admin-dropdown__item">Courier Portal</a>
+                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn">Logout</button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main class="admin-content">
+          <div class="admin-header-row">
+            <h1 class="admin-page-title">Sales &amp; Catering Report</h1>
+            <button type="button" class="btn-admin-green" id="exportCsvBtn">Export CSV</button>
+          </div>
+
+          <div class="kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));">
+            <div class="kpi-card kpi-card--blue">
+              <span class="kpi-card__label">Monthly Revenue</span>
+              <div class="kpi-card__bottom"><span class="kpi-card__value">Rp10.8 jt</span></div>
+            </div>
+            <div class="kpi-card kpi-card--grey">
+              <span class="kpi-card__label">Avg. Order Value</span>
+              <div class="kpi-card__bottom"><span class="kpi-card__value">Rp516.000</span></div>
+            </div>
+            <div class="kpi-card kpi-card--grey">
+              <span class="kpi-card__label">Top Category</span>
+              <div class="kpi-card__bottom"><span class="kpi-card__value" style="font-size:20px;">Packages</span></div>
+            </div>
+            <div class="kpi-card kpi-card--lavender">
+              <span class="kpi-card__label">Fulfillment Rate</span>
+              <div class="kpi-card__bottom"><span class="kpi-card__value">98.4%</span></div>
+            </div>
+          </div>
+
+          <section class="panel-card">
+            <div class="panel-card__head">
+              <h2 class="panel-card__title">Top Selling Menus</h2>
+            </div>
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Menu Item</th>
+                  <th>Category</th>
+                  <th>Orders</th>
+                  <th>Total Revenue</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Tumpeng Nusantara Package</strong></td><td>Packages</td><td>18</td><td>Rp9.000.000</td></tr>
+                <tr><td><strong>Nasi Kuning Box</strong></td><td>Packages</td><td>142</td><td>Rp4.970.000</td></tr>
+                <tr><td><strong>Tumpeng Nasi Kuning</strong></td><td>Special Pre-Order</td><td>14</td><td>Rp2.100.000</td></tr>
+                <tr><td><strong>Galantine</strong></td><td>Special Pre-Order</td><td>36</td><td>Rp1.800.000</td></tr>
+                <tr><td><strong>Pastel Tutup</strong></td><td>Special Pre-Order</td><td>45</td><td>Rp1.350.000</td></tr>
+              </tbody>
+            </table>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>

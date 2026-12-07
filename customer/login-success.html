@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login Successful — Mojo Kitchen</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700&family=Poppins:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/auth.css" />
+  </head>
+  <body>
+    <main class="auth-page">
+      <section class="auth-card auth-card--success" aria-labelledby="successHeading">
+        <div class="success-icon-wrap">
+          <img
+            src="/images/icon-login-success.svg"
+            alt="Login successful checkmark"
+            width="98"
+            height="98"
+            class="success-icon"
+          />
+        </div>
+
+        <h1 class="success-title" id="successHeading">Login Successful!</h1>
+        <p class="success-subtitle">
+          Welcome back! You have successfully logged in.
+        </p>
+
+        <a href="/customer/index.html" class="auth-btn auth-btn--primary success-home-btn">
+          Back to Home
+        </a>
+      </section>
+    </main>
+
+    <script type="module" src="/src/auth.js"></script>
+  </body>
+</html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mojo Kitchen — Catering Co.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,700&family=Work+Sans:wght@400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="page-wrapper" id="pageWrapper">
+      <!-- Persistent Guest Navigation Bar - Home -->
+      <header class="navbar-outer">
+        <nav class="navbar" aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="#home" class="nav-link nav-link--active" data-goto-slide="0">Home</a></li>
+            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+            <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+          </ul>
+
+          <a href="#home" class="navbar-brand" data-goto-slide="0">Mojo Kitchen</a>
+
+          <!-- Guest Actions (shown when isLoggedIn !== 'true') -->
+          <div class="nav-actions nav-actions--guest" id="guestNavActions">
+            <a href="/customer/register.html" class="btn-register">Register</a>
+            <a href="/customer/login.html" class="btn-login">Login</a>
+          </div>
+
+          <!-- Logged-in Actions (shown when isLoggedIn === 'true') -->
+          <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
+            <div class="user-profile-menu">
+              <button
+                type="button"
+                class="user-profile-trigger"
+                id="profileMenuBtn"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              >
+                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <img
+                  src="/images/icon-account.svg"
+                  alt="Account profile"
+                  width="56"
+                  height="56"
+                  class="user-profile-avatar"
+                />
+              </button>
+
+              <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
+                <div class="profile-dropdown__header">
+                  <span class="profile-dropdown__label">Signed in as</span>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                </div>
+                <button
+                  type="button"
+                  class="profile-dropdown__logout"
+                  id="logoutBtn"
+                  role="menuitem"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="nav-cart-btn"
+              id="navCartBtn"
+              aria-label="Shopping cart"
+            >
+              <img
+                src="/images/icon-cart-navbar.svg"
+                alt=""
+                width="40"
+                height="40"
+                class="nav-cart-icon"
+              />
+              <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <!-- 4-Slide Homepage Carousel -->
+      <main id="home" class="hero">
+        <!-- Previous Slide Control -->
+        <div class="slide-rail slide-rail--prev">
+          <button
+            type="button"
+            class="slide-btn"
+            id="prevSlideBtn"
+            aria-label="Previous slide"
+          >
+            <img
+              src="/images/slide-btn-bg.svg"
+              alt=""
+              class="slide-btn__bg"
+              aria-hidden="true"
+            />
+            <img
+              src="/images/icon-prev.svg"
+              alt=""
+              class="slide-btn__icon"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <!-- Carousel Viewport -->
+        <div class="carousel-viewport" aria-live="polite">
+          <div class="carousel-track" id="carouselTrack">
+            <!-- ============================================================
+                 SLIDE 1: Homepage 1 (Hero)
+                 ============================================================ -->
+            <section class="carousel-slide" data-slide="0" aria-label="Homepage 1 - Hero">
+              <div class="hero-content">
+                <div class="hero-copy">
+                  <p class="hero-eyebrow">
+                    TRADITIONAL FLAVORS &amp; FESTIVE SPECIALS
+                  </p>
+                  <h1 class="hero-title">
+                    <span class="hero-title__primary">Mojo Kitchen</span>
+                    <span class="hero-title__accent">Catering Co.</span>
+                  </h1>
+                  <p class="hero-description">
+                    Authentic nasi kuning and handcrafted tumpeng, beautifully prepared
+                    for birthdays, corporate events, and memorable celebrations.
+                  </p>
+                  <a href="/customer/menu.html" class="btn-view-menu">VIEW MENU</a>
+                </div>
+
+                <figure class="hero-visual">
+                  <div class="hero-image-frame">
+                    <img
+                      src="/images/tumpeng-hero-3fe77c.png"
+                      alt="Best Seller - Traditional Tumpeng"
+                      class="hero-image"
+                    />
+                  </div>
+                  <figcaption class="hero-caption">
+                    Best Seller - Traditional Tumpeng
+                  </figcaption>
+                </figure>
+              </div>
+            </section>
+
+            <!-- ============================================================
+                 SLIDE 2: Homepage 2 (The Signature Collection)
+                 ============================================================ -->
+            <section class="carousel-slide" data-slide="1" aria-label="Homepage 2 - The Signature Collection">
+              <div class="signature-layout">
+                <div class="signature-media">
+                  <div class="signature-collage">
+                    <figure class="signature-photo signature-photo--left">
+                      <img
+                        src="/images/signature-tumpeng-1.png"
+                        alt="Tumpeng Nusantara Package"
+                        class="signature-photo__img"
+                      />
+                      <figcaption class="signature-caption">
+                        Tumpeng Nusantara Package
+                      </figcaption>
+                    </figure>
+                    <div class="signature-photo signature-photo--right">
+                      <img
+                        src="/images/signature-tumpeng-2.png"
+                        alt="Signature catering platter"
+                        class="signature-photo__img"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="signature-copy">
+                  <div class="signature-rating">
+                    <div class="signature-stars" aria-label="5 out of 5 stars">
+                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
+                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
+                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
+                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
+                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
+                    </div>
+                    <span class="signature-rating-text">4.9/5 Rating</span>
+                  </div>
+
+                  <h2 class="signature-heading">The Signature Collection</h2>
+
+                  <p class="signature-description">
+                    From authentic boxed meals to beautifully crafted celebration
+                    platters, we offer a perfect blend of everyday comfort and festive
+                    flavors&mdash;carefully prepared to make your special moments even
+                    more memorable.
+                  </p>
+
+                  <a
+                    href="/customer/menu.html?category=packages"
+                    class="btn-see-packages"
+                    id="seePackagesBtn"
+                  >
+                    See Packages
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============================================================
+                 SLIDE 3: Homepage 3 (A Legacy of Flavor / Stats)
+                 ============================================================ -->
+            <section class="carousel-slide" data-slide="2" aria-label="Homepage 3 - A Legacy of Flavor">
+              <div class="legacy-layout">
+                <div class="legacy-story">
+                  <h2 class="legacy-heading">A Legacy of Flavor, Crafted for Today</h2>
+                  <p class="legacy-subheading">
+                    Where traditional flavors meet modern culinary creativity.
+                  </p>
+                  <div class="legacy-body">
+                    <p>
+                      At Mojo Kitchen, we craft a story through every dish. Our journey
+                      began with a deep love for the rich flavors of Indonesian cuisine,
+                      which has grown into a harmonious blend of our iconic nasi kuning
+                      and beloved heritage dishes such as Galantine and Pastel Tutup. We
+                      combine time-honored recipes with modern techniques to create
+                      dishes that are not only comforting to the palate but also elegant
+                      in presentation.
+                    </p>
+                    <p>
+                      We believe that every event is a milestone. That&rsquo;s why we
+                      meticulously source every ingredient and handle every dish with the
+                      same care we would for our own family gatherings.
+                    </p>
+                  </div>
+                  <div class="legacy-signature">
+                    <span class="legacy-signature__line" aria-hidden="true"></span>
+                    <span class="legacy-signature__brand">Mojo Kitchen</span>
+                  </div>
+                </div>
+
+                <div class="legacy-divider" aria-hidden="true"></div>
+
+                <div class="legacy-stats" aria-label="Mojo Kitchen statistics">
+                  <div class="legacy-stat">
+                    <span class="legacy-stat__value">5+</span>
+                    <span class="legacy-stat__label">Years Of Tradition</span>
+                  </div>
+                  <div class="legacy-stat">
+                    <span class="legacy-stat__value">500+</span>
+                    <span class="legacy-stat__label">Events Served</span>
+                  </div>
+                  <div class="legacy-stat">
+                    <span class="legacy-stat__value">2000+</span>
+                    <span class="legacy-stat__label">Happy Customers</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============================================================
+                 SLIDE 4: Homepage 4 (Specialized Menu)
+                 ============================================================ -->
+            <section class="carousel-slide" data-slide="3" aria-label="Homepage 4 - Specialized Menu">
+              <div class="specialized-layout">
+                <header class="specialized-header">
+                  <h2 class="specialized-heading">Specialized Menu</h2>
+                  <p class="specialized-subtitle">Our special pre-order menu</p>
+                </header>
+
+                <div class="specialized-toolbar">
+                  <a
+                    href="/customer/menu.html"
+                    class="browse-categories-btn"
+                    id="browseCategoriesBtn"
+                  >
+                    Browse All Categories
+                  </a>
+                </div>
+
+                <div class="menu-cards-grid">
+                  <!-- Card 1: Tumpeng Nasi Kuning -->
+                  <article class="menu-card">
+                    <div class="menu-card__media">
+                      <img
+                        src="/images/menu-tumpeng-nasi-kuning-7a7c79.png"
+                        alt="Tumpeng Nasi Kuning"
+                        class="menu-card__img"
+                      />
+                    </div>
+                    <div class="menu-card__body">
+                      <div class="menu-card__title-row">
+                        <h3 class="menu-card__title">Tumpeng Nasi Kuning</h3>
+                        <span class="menu-card__rating">
+                          <img src="/images/icon-star-rating.svg" alt="" width="14" height="14" />
+                          <span>4.9</span>
+                        </span>
+                      </div>
+                      <p class="menu-card__desc">
+                        Fragrant yellow rice served with savory traditional side dishes,
+                        offering a festive balance of rich flavor and comforting texture.
+                      </p>
+                      <hr class="menu-card__divider" />
+                      <div class="menu-card__footer">
+                        <span class="menu-card__price">Start From Rp 150.000</span>
+                        <button
+                          type="button"
+                          class="btn-add-cart"
+                          data-item="Tumpeng Nasi Kuning"
+                          data-price="150000"
+                        >
+                          <img src="/images/icon-cart-outline.svg" alt="" width="19" height="19" />
+                          <span>Add to Cart</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+
+                  <!-- Card 2: Galantine -->
+                  <article class="menu-card">
+                    <div class="menu-card__media">
+                      <img
+                        src="/images/menu-galantine-6829a7.png"
+                        alt="Galantine"
+                        class="menu-card__img"
+                      />
+                    </div>
+                    <div class="menu-card__body">
+                      <div class="menu-card__title-row">
+                        <h3 class="menu-card__title">Galantine</h3>
+                        <span class="menu-card__rating">
+                          <img src="/images/icon-star-rating.svg" alt="" width="14" height="14" />
+                          <span>5.0</span>
+                        </span>
+                      </div>
+                      <p class="menu-card__desc">
+                        Tender seasoned meat served with smooth sauce and vegetables,
+                        creating a hearty dish with balanced flavor and texture.
+                      </p>
+                      <hr class="menu-card__divider" />
+                      <div class="menu-card__footer">
+                        <span class="menu-card__price">Rp 50.000</span>
+                        <button
+                          type="button"
+                          class="btn-add-cart"
+                          data-item="Galantine"
+                          data-price="50000"
+                        >
+                          <img src="/images/icon-cart-outline.svg" alt="" width="19" height="19" />
+                          <span>Add to Cart</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+
+                  <!-- Card 3: Pastel Tutup -->
+                  <article class="menu-card">
+                    <div class="menu-card__media">
+                      <img
+                        src="/images/menu-pastel-tutup-1776f1.png"
+                        alt="Pastel Tutup"
+                        class="menu-card__img"
+                      />
+                    </div>
+                    <div class="menu-card__body">
+                      <div class="menu-card__title-row">
+                        <h3 class="menu-card__title">Pastel Tutup</h3>
+                        <span class="menu-card__rating">
+                          <img src="/images/icon-star-rating.svg" alt="" width="14" height="14" />
+                          <span>4.8</span>
+                        </span>
+                      </div>
+                      <p class="menu-card__desc">
+                        Creamy mashed potato layered over savory filling, baked until
+                        golden for a comforting blend of flavor and texture.
+                      </p>
+                      <hr class="menu-card__divider" />
+                      <div class="menu-card__footer">
+                        <span class="menu-card__price">Rp 30.000</span>
+                        <button
+                          type="button"
+                          class="btn-add-cart"
+                          data-item="Pastel Tutup"
+                          data-price="30000"
+                        >
+                          <img src="/images/icon-cart-outline.svg" alt="" width="19" height="19" />
+                          <span>Add to Cart</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Next Slide Control -->
+        <div class="slide-rail slide-rail--next">
+          <button
+            type="button"
+            class="slide-btn"
+            id="nextSlideBtn"
+            aria-label="Next slide"
+          >
+            <img
+              src="/images/slide-btn-bg.svg"
+              alt=""
+              class="slide-btn__bg"
+              aria-hidden="true"
+            />
+            <img
+              src="/images/icon-next.svg"
+              alt=""
+              class="slide-btn__icon"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </main>
+
+      <!-- Subtle Slide Indicators -->
+      <div class="carousel-dots" role="tablist" aria-label="Homepage slides">
+        <button type="button" class="carousel-dot carousel-dot--active" data-goto-slide="0" aria-label="Slide 1: Hero" aria-selected="true"></button>
+        <button type="button" class="carousel-dot" data-goto-slide="1" aria-label="Slide 2: The Signature Collection" aria-selected="false"></button>
+        <button type="button" class="carousel-dot" data-goto-slide="2" aria-label="Slide 3: A Legacy of Flavor" aria-selected="false"></button>
+        <button type="button" class="carousel-dot" data-goto-slide="3" aria-label="Slide 4: Specialized Menu" aria-selected="false"></button>
+      </div>
+    </div>
+
+    <!-- Action Feedback Toast -->
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

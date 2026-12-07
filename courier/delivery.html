@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Active Delivery — Mojo Kitchen Courier</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/courier-delivery.css" />
+  </head>
+  <body data-delivery-page="start">
+    <main class="delivery-split">
+      <!-- Left Information Panel -->
+      <aside class="delivery-panel">
+        <div class="delivery-panel__body">
+          <div class="delivery-panel__top">
+            <span class="order-badge" id="delOrderBadge">ORDER #ORD-DEMO-001</span>
+            <a href="/courier/jobs.html" class="back-jobs-link">&larr; Jobs</a>
+          </div>
+
+          <h1 class="delivery-item-title" id="delItemTitle">Tumpeng Nusantara Special</h1>
+          <p class="delivery-placed-time">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="#6B7280" stroke-width="2" />
+              <path d="M12 7v5l3 2" stroke="#6B7280" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span id="delPlacedTime">Placed at 11:30 AM</span>
+          </p>
+
+          <!-- Pickup & Destination Route -->
+          <div class="route-box">
+            <div class="route-step">
+              <span class="route-dot route-dot--pickup" aria-hidden="true"></span>
+              <div>
+                <span class="route-label">PICKUP LOCATION</span>
+                <p class="route-title">Mojo Central Kitchen</p>
+                <p class="route-addr">Jl. Melati Raya No. 1, Malang</p>
+              </div>
+            </div>
+
+            <div class="route-connector" aria-hidden="true"></div>
+
+            <div class="route-step">
+              <span class="route-dot route-dot--dest" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" stroke="#EF4444" stroke-width="2" />
+                  <circle cx="12" cy="11" r="2" fill="#EF4444" />
+                </svg>
+              </span>
+              <div>
+                <span class="route-label">DELIVERY DESTINATION</span>
+                <p class="route-title" id="delDestName">Rumah Pelanggan (Malang)</p>
+                <p class="route-addr" id="delDestAddr">Jl. Melati No. 10, Blok A, Malang 65112</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Customer Contact Card -->
+          <section class="customer-box" aria-label="Customer information">
+            <div class="customer-box__head">
+              <img
+                src="/images/profile-avatar.svg"
+                alt="Customer avatar"
+                width="48"
+                height="48"
+                class="customer-box__avatar"
+              />
+              <div>
+                <p class="customer-box__name" id="delCustomerName">Budi Santoso</p>
+                <span class="customer-box__verified">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                    <circle cx="12" cy="12" r="9" stroke="#16A34A" stroke-width="2" />
+                    <path d="M8.5 12.5L11 15L15.5 9.5" stroke="#16A34A" stroke-width="2" stroke-linecap="round" />
+                  </svg>
+                  <span>Verified Customer</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="customer-box__actions">
+              <button type="button" class="btn-soft-action" id="delCallBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" stroke="#16A34A" stroke-width="1.8" />
+                </svg>
+                <span>Call</span>
+              </button>
+              <button type="button" class="btn-soft-action" id="delMsgBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10z" stroke="#16A34A" stroke-width="1.8" />
+                </svg>
+                <span>Message</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Driver Instruction -->
+          <div class="instruction-box">
+            <div class="instruction-box__head">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="#047857" stroke-width="2" />
+                <path d="M12 10v6m0-9h.01" stroke="#047857" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              <span>DRIVER INSTRUCTION</span>
+            </div>
+            <p class="instruction-box__text" id="delInstruction">
+              &ldquo;Hand over to reception if customer is unavailable. Request signature.&rdquo;
+            </p>
+          </div>
+        </div>
+
+        <!-- Bottom Sticky Confirm Delivery CTA -->
+        <div class="delivery-panel__footer">
+          <a href="/courier/confirm.html" class="btn-confirm-delivery">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="#FFFFFF" stroke-width="2" />
+              <path d="M8.5 12.5L11 15L15.5 9.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <span>Confirm Delivery</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- Right Full-Bleed Map Viewport -->
+      <section class="delivery-map-area" aria-label="Live delivery route map">
+        <div class="map-top-progress" aria-hidden="true">
+          <div class="map-top-progress__fill"></div>
+        </div>
+
+        <div class="map-status-pill">
+          <span class="map-status-pill__dot" aria-hidden="true"></span>
+          <span>OUT FOR DELIVERY</span>
+        </div>
+
+        <div class="map-eta-box">
+          <span class="map-eta-box__label">EST. ARRIVAL</span>
+          <strong class="map-eta-box__value">12 mins &bull; 4.2 km</strong>
+        </div>
+
+        <div class="map-canvas" id="mapCanvas">
+          <img
+            src="/images/delivery-map.svg"
+            alt="Route from Mojo Central Kitchen to delivery destination in Malang"
+            class="map-canvas__img"
+            id="mapImg"
+          />
+        </div>
+
+        <div class="map-controls" aria-label="Map controls">
+          <button type="button" class="map-ctrl-btn" id="mapResetBtn" aria-label="Recenter map" title="Recenter">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="6" stroke="#111827" stroke-width="1.8"/><circle cx="12" cy="12" r="2" fill="#111827"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" class="map-ctrl-btn" id="mapZoomInBtn" aria-label="Zoom in" title="Zoom in">+</button>
+          <button type="button" class="map-ctrl-btn" id="mapZoomOutBtn" aria-label="Zoom out" title="Zoom out">&minus;</button>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/courier-delivery.js"></script>
+  </body>
+</html>

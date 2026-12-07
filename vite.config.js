@@ -1,0 +1,47 @@
+import { resolve } from 'path';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  build: {
+    rollupOptions: {
+      input: {
+        home: resolve(__dirname, 'index.html'),
+        main: resolve(__dirname, 'customer/index.html'),
+        about: resolve(__dirname, 'customer/about.html'),
+        reviews: resolve(__dirname, 'customer/reviews.html'),
+        menu: resolve(__dirname, 'customer/menu.html'),
+        reservation: resolve(__dirname, 'customer/reservation.html'),
+        cart: resolve(__dirname, 'customer/cart.html'),
+        checkout: resolve(__dirname, 'customer/checkout.html'),
+        payment: resolve(__dirname, 'customer/payment.html'),
+        paymentQris: resolve(__dirname, 'customer/payment-qris.html'),
+        paymentBank: resolve(__dirname, 'customer/payment-bank.html'),
+        approvalQris: resolve(__dirname, 'customer/approval-qris.html'),
+        approvalBank: resolve(__dirname, 'customer/approval-bank.html'),
+        orderSuccess: resolve(__dirname, 'customer/order-success.html'),
+        orderTracking: resolve(__dirname, 'customer/order-tracking.html'),
+        profile: resolve(__dirname, 'customer/profile.html'),
+        profileOrders: resolve(__dirname, 'customer/profile-orders.html'),
+        profileHistory: resolve(__dirname, 'customer/profile-history.html'),
+        profileAddresses: resolve(__dirname, 'customer/profile-addresses.html'),
+        profileSecurity: resolve(__dirname, 'customer/profile-security.html'),
+        courierDashboard: resolve(__dirname, 'courier/dashboard.html'),
+        courierJobs: resolve(__dirname, 'courier/jobs.html'),
+        courierCompleted: resolve(__dirname, 'courier/completed.html'),
+        courierDelivery: resolve(__dirname, 'courier/delivery.html'),
+        courierConfirm: resolve(__dirname, 'courier/confirm.html'),
+        adminDashboard: resolve(__dirname, 'admin/dashboard.html'),
+        adminMenu: resolve(__dirname, 'admin/menu.html'),
+        adminOrders: resolve(__dirname, 'admin/orders.html'),
+        adminUsers: resolve(__dirname, 'admin/users.html'),
+        adminReport: resolve(__dirname, 'admin/report.html'),
+        adminSettings: resolve(__dirname, 'admin/settings.html'),
+        register: resolve(__dirname, 'customer/register.html'),
+        login: resolve(__dirname, 'customer/login.html'),
+        forgotPassword: resolve(__dirname, 'customer/forgot-password.html'),
+        forgotPasswordSent: resolve(__dirname, 'customer/forgot-password-sent.html'),
+        loginSuccess: resolve(__dirname, 'customer/login-success.html'),
+      },
+    },
+  },
+});

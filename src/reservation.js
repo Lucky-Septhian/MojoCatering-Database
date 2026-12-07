@@ -1,0 +1,197 @@
+import { initNavbar } from './navbar.js';
+
+/* Form & Summary DOM Elements */
+const form = document.getElementById('reservationForm');
+const eventDateInput = document.getElementById('eventDate');
+const eventTimeInput = document.getElementById('eventTime');
+const guestCountInput = document.getElementById('guestCount');
+const occasionSelect = document.getElementById('eventOccasion');
+const specialRequestsInput = document.getElementById('specialRequests');
+const packageCards = Array.from(document.querySelectorAll('[data-package-card]'));
+const packageRadios = Array.from(document.querySelectorAll('input[name="package_id"]'));
+
+const summaryDateEl = document.getElementById('summaryDate');
+const summaryTimeEl = document.getElementById('summaryTime');
+const summaryGuestsEl = document.getElementById('summaryGuests');
+const summaryPackageEl = document.getElementById('summaryPackage');
+const summarySubtotalEl = document.getElementById('summarySubtotal');
+const summaryTaxEl = document.getElementById('summaryTax');
+const summaryTotalEl = document.getElementById('summaryTotal');
+const errorEl = document.getElementById('reservationError');
+
+/* Modal & Toast */
+const confirmModalBackdrop = document.getElementById('confirmModalBackdrop');
+const confirmModalRef = document.getElementById('confirmModalRef');
+const confirmModalSummary = document.getElementById('confirmModalSummary');
+const toastEl = document.getElementById('actionToast');
+
+let toastTimer = null;
+
+function showToast(message) {
+  if (!toastEl) return;
+  toastEl.textContent = message;
+  toastEl.classList.add('toast--visible');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toastEl.classList.remove('toast--visible');
+  }, 2600);
+}
+
+initNavbar({ onToast: showToast });
+
+function formatRupiah(amount) {
+  return `Rp. ${Math.round(amount).toLocaleString('id-ID')},-`;
+}
+
+function formatDisplayDate(isoDate) {
+  if (!isoDate) return '-';
+  const parsed = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+/* ==========================================================================
+   Live Reservation Summary & Price Calculation
+   ========================================================================== */
+function getSelectedPackage() {
+  const checked = packageRadios.find((r) => r.checked);
+  if (!checked) return null;
+  return {
+    package_id: checked.value,
+    name: checked.getAttribute('data-name') || checked.value,
+    unit_price: Number(checked.getAttribute('data-price')) || 0,
+    pricing_mode: checked.getAttribute('data-pricing-mode') || 'flat',
+  };
+}
+
+function updateSummary() {
+  const dateVal = eventDateInput?.value || '';
+  const timeVal = eventTimeInput?.value || '';
+  const guests = Math.max(0, Number(guestCountInput?.value) || 0);
+  const pkg = getSelectedPackage();
+
+  if (summaryDateEl) summaryDateEl.textContent = formatDisplayDate(dateVal);
+  if (summaryTimeEl) summaryTimeEl.textContent = timeVal || '-';
+  if (summaryGuestsEl) {
+    summaryGuestsEl.textContent = guests > 0 ? `${guests} guest${guests > 1 ? 's' : ''}` : '-';
+  }
+  if (summaryPackageEl) {
+    summaryPackageEl.textContent = pkg ? pkg.name : 'Not selected';
+  }
+
+  let subtotal = 0;
+  if (pkg) {
+    subtotal =
+      pkg.pricing_mode === 'per-guest'
+        ? pkg.unit_price * Math.max(1, guests)
+        : pkg.unit_price;
+  }
+
+  const tax = Math.round(subtotal * 0.1);
+  const total = subtotal + tax;
+
+  if (summarySubtotalEl) summarySubtotalEl.textContent = formatRupiah(subtotal);
+  if (summaryTaxEl) summaryTaxEl.textContent = formatRupiah(tax);
+  if (summaryTotalEl) summaryTotalEl.textContent = formatRupiah(total);
+
+  packageCards.forEach((card) => {
+    const radio = card.querySelector('input[type="radio"]');
+    card.classList.toggle('package-card--selected', Boolean(radio?.checked));
+  });
+
+  if (errorEl) errorEl.hidden = true;
+
+  return { subtotal, tax, total, guests, pkg };
+}
+
+[eventDateInput, eventTimeInput, guestCountInput, occasionSelect].forEach((el) => {
+  el?.addEventListener('input', updateSummary);
+  el?.addEventListener('change', updateSummary);
+});
+
+packageRadios.forEach((radio) => {
+  radio.addEventListener('change', updateSummary);
+});
+
+/* Form Submission (PostgreSQL-ready reservation payload) */
+form?.addEventListener('submit', (event) => {
+  event.preventDefault();
+
+  const event_date = eventDateInput?.value || '';
+  const event_time = eventTimeInput?.value || '';
+  const guest_count = Number(guestCountInput?.value) || 0;
+  const occasion = occasionSelect?.value || '';
+  const special_requests = (specialRequestsInput?.value || '').trim();
+  const { subtotal, tax, total, pkg } = updateSummary();
+
+  if (!event_date || !event_time || guest_count < 1 || !occasion) {
+    if (errorEl) {
+      errorEl.textContent = 'Please complete Date, Time, Number of Guests, and Occasion.';
+      errorEl.hidden = false;
+    }
+    return;
+  }
+
+  if (!pkg) {
+    if (errorEl) {
+      errorEl.textContent = 'Please select one catering package before confirming.';
+      errorEl.hidden = false;
+    }
+    return;
+  }
+
+  const booking_ref = `RES-DEMO-${Math.floor(100 + Math.random() * 900)}`;
+  const reservationPayload = {
+    booking_ref,
+    event_date,
+    event_time,
+    guest_count,
+    occasion,
+    package_id: pkg.package_id,
+    package_name: pkg.name,
+    special_requests,
+    subtotal,
+    tax,
+    total_amount: total,
+    status: 'PENDING',
+    created_at: new Date().toISOString(),
+  };
+
+  try {
+    const existing = JSON.parse(localStorage.getItem('mojoReservations') || '[]');
+    existing.push(reservationPayload);
+    localStorage.setItem('mojoReservations', JSON.stringify(existing));
+  } catch {
+    // ignore storage quota errors
+  }
+
+  if (confirmModalRef) confirmModalRef.textContent = `Booking ID: #${booking_ref}`;
+  if (confirmModalSummary) {
+    confirmModalSummary.innerHTML = `
+      <div><strong>Date &amp; Time:</strong> ${formatDisplayDate(event_date)} at ${event_time}</div>
+      <div><strong>Guests:</strong> ${guest_count} guest${guest_count > 1 ? 's' : ''} (${occasion})</div>
+      <div><strong>Package:</strong> ${pkg.name}</div>
+      ${special_requests ? `<div><strong>Notes:</strong> ${special_requests}</div>` : ''}
+      <div style="margin-top:8px;font-weight:700;color:#16a34a;">Total: ${formatRupiah(total)}</div>
+    `;
+  }
+  if (confirmModalBackdrop) confirmModalBackdrop.hidden = false;
+});
+
+confirmModalBackdrop?.addEventListener('click', (e) => {
+  if (e.target === confirmModalBackdrop) {
+    confirmModalBackdrop.hidden = true;
+  }
+});
+
+// Set minimum selectable date to today
+if (eventDateInput) {
+  const today = new Date().toISOString().split('T')[0];
+  eventDateInput.min = today;
+}
+
+updateSummary();

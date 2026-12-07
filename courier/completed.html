@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Order Completed — Mojo Kitchen Courier</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/courier.css" />
+  </head>
+  <body data-courier-page="completed">
+    <div class="courier-wrapper">
+      <header class="courier-navbar-outer">
+        <nav class="courier-navbar" aria-label="Courier header">
+          <div class="courier-navbar__left">
+            <a href="/courier/dashboard.html" class="courier-brand">Mojo Kitchen</a>
+          </div>
+
+          <div class="courier-user-wrap">
+            <button type="button" class="courier-user-btn" id="courierUserBtn">
+              <span class="courier-user-name" id="courierUserName">Raka Wijaya</span>
+              <img src="/images/icon-account.svg" alt="Courier profile" width="48" height="48" class="courier-user-avatar" />
+            </button>
+
+            <div class="courier-dropdown" id="courierDropdown" hidden>
+              <span class="courier-dropdown__role">Role: Courier</span>
+              <a href="/customer/index.html" class="courier-dropdown__link">Customer Homepage</a>
+              <button type="button" class="courier-dropdown__logout" id="courierLogoutBtn">Logout</button>
+            </div>
+          </div>
+        </nav>
+      </header>
+
+      <main class="courier-stage">
+        <aside class="courier-sidebar" aria-label="Courier navigation">
+          <nav class="courier-nav">
+            <a href="/courier/dashboard.html" class="courier-nav__item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span>Dashboard</span>
+            </a>
+            <a href="/courier/jobs.html" class="courier-nav__item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span>Delivery Jobs</span>
+            </a>
+            <a href="/courier/completed.html" class="courier-nav__item courier-nav__item--active">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12.5L11 15L15.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span>Order Completed</span>
+            </a>
+          </nav>
+        </aside>
+
+        <div class="courier-main">
+          <header class="dash-greeting">
+            <h1>Order Completed</h1>
+            <p>All deliveries you have successfully completed</p>
+          </header>
+
+          <section class="jobs-list" id="completedList" aria-label="Completed deliveries"></section>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/courier.js"></script>
+  </body>
+</html>

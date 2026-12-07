@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reservation — Mojo Kitchen Catering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/reservation.css" />
+  </head>
+  <body>
+    <div class="reservation-page-wrapper">
+      <!-- Persistent Navigation Bar (Guest / Logged-in synced via localStorage) -->
+      <header class="navbar-outer">
+        <nav class="navbar" aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="/customer/index.html" class="nav-link">Home</a></li>
+            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link nav-link--active">Reservation</a></li>
+            <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+          </ul>
+
+          <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
+
+          <!-- Guest Actions -->
+          <div class="nav-actions nav-actions--guest" id="guestNavActions">
+            <a href="/customer/register.html" class="btn-register">Register</a>
+            <a href="/customer/login.html" class="btn-login">Login</a>
+          </div>
+
+          <!-- Logged-in Actions -->
+          <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
+            <div class="user-profile-menu">
+              <button
+                type="button"
+                class="user-profile-trigger"
+                id="profileMenuBtn"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              >
+                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <img
+                  src="/images/icon-account.svg"
+                  alt="Account profile"
+                  width="56"
+                  height="56"
+                  class="user-profile-avatar"
+                />
+              </button>
+
+              <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
+                <div class="profile-dropdown__header">
+                  <span class="profile-dropdown__label">Signed in as</span>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                </div>
+                <button
+                  type="button"
+                  class="profile-dropdown__logout"
+                  id="logoutBtn"
+                  role="menuitem"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="nav-cart-btn"
+              id="navCartBtn"
+              aria-label="Shopping cart"
+            >
+              <img
+                src="/images/icon-cart-navbar.svg"
+                alt=""
+                width="40"
+                height="40"
+                class="nav-cart-icon"
+              />
+              <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Main 2-Column Reservation Canvas -->
+      <main class="reservation-canvas">
+        <form class="reservation-layout" id="reservationForm" novalidate>
+          <!-- Left Column: Form & Package Selection -->
+          <div class="reservation-left">
+            <header class="reservation-header">
+              <h1 class="reservation-title">Reserve Your Tumpeng Experience</h1>
+              <p class="reservation-subtitle">
+                Customize your authentic Indonesian culinary journey. Please provide
+                the details of your event below.
+              </p>
+            </header>
+
+            <!-- Event Details Card -->
+            <section class="res-card" aria-labelledby="eventDetailsHeading">
+              <h2 class="res-section-title" id="eventDetailsHeading">Event Details</h2>
+
+              <div class="event-grid">
+                <!-- Date -->
+                <div class="res-field">
+                  <label class="res-label" for="eventDate">Date</label>
+                  <div class="res-input-wrap">
+                    <img
+                      src="/images/icon-calendar.svg"
+                      alt=""
+                      width="18"
+                      height="20"
+                      class="res-input-icon"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="date"
+                      id="eventDate"
+                      name="event_date"
+                      class="res-input"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <!-- Time -->
+                <div class="res-field">
+                  <label class="res-label" for="eventTime">Time</label>
+                  <div class="res-input-wrap">
+                    <img
+                      src="/images/icon-clock.svg"
+                      alt=""
+                      width="20"
+                      height="20"
+                      class="res-input-icon"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="time"
+                      id="eventTime"
+                      name="event_time"
+                      class="res-input"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <!-- Number of Guests -->
+                <div class="res-field">
+                  <label class="res-label" for="guestCount">Number of Guests</label>
+                  <div class="res-input-wrap">
+                    <img
+                      src="/images/icon-guests.svg"
+                      alt=""
+                      width="22"
+                      height="16"
+                      class="res-input-icon"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="number"
+                      id="guestCount"
+                      name="guest_count"
+                      class="res-input"
+                      min="1"
+                      max="1000"
+                      placeholder="e.g. 10"
+                      required
+                    />
+                  </div>
+                </div>
+
+                <!-- Occasion -->
+                <div class="res-field">
+                  <label class="res-label" for="eventOccasion">Occasion</label>
+                  <div class="res-input-wrap">
+                    <img
+                      src="/images/icon-occasion.svg"
+                      alt=""
+                      width="22"
+                      height="21"
+                      class="res-input-icon"
+                      aria-hidden="true"
+                    />
+                    <select
+                      id="eventOccasion"
+                      name="occasion"
+                      class="res-input res-select"
+                      required
+                    >
+                      <option value="">Select an occasion</option>
+                      <option value="Birthday Celebration">Birthday Celebration</option>
+                      <option value="Corporate Event">Corporate Event</option>
+                      <option value="Family Gathering">Family Gathering</option>
+                      <option value="Wedding / Engagement">Wedding / Engagement</option>
+                      <option value="Thanksgiving / Syukuran">Thanksgiving / Syukuran</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Select Your Package Section -->
+            <section class="packages-section" aria-labelledby="selectPackageHeading">
+              <h2 class="res-section-title" id="selectPackageHeading">
+                Select Your Package
+              </h2>
+
+              <div class="package-list" role="radiogroup" aria-labelledby="selectPackageHeading">
+                <!-- Package 1: Tumpeng Nusantara Packages -->
+                <label class="package-card" data-package-card>
+                  <input
+                    type="radio"
+                    name="package_id"
+                    value="tumpeng-nusantara"
+                    data-name="Tumpeng Nusantara Packages"
+                    data-price="500000"
+                    data-pricing-mode="flat"
+                    class="package-card__radio"
+                  />
+                  <span class="package-card__indicator" aria-hidden="true">
+                    <span class="package-card__dot"></span>
+                  </span>
+                  <div class="package-card__thumb">
+                    <img
+                      src="/images/pkg-tumpeng-nusantara-59adfe.png"
+                      alt="Tumpeng Nusantara Packages"
+                      width="128"
+                      height="128"
+                    />
+                  </div>
+                  <div class="package-card__details">
+                    <div>
+                      <h3 class="package-card__title">Tumpeng Nusantara Packages</h3>
+                      <p class="package-card__desc">
+                        Deluxe Tumpeng featuring our signature yellow rice cone,
+                        surrounded by a complete assortment of traditional Indonesian
+                        components including ayam goreng, sambal&hellip;
+                      </p>
+                    </div>
+                    <p class="package-card__price">Starts at Rp. 500.000,-</p>
+                  </div>
+                </label>
+
+                <!-- Package 2: Mini Tumpeng Personal -->
+                <label class="package-card" data-package-card>
+                  <input
+                    type="radio"
+                    name="package_id"
+                    value="mini-tumpeng-personal"
+                    data-name="Mini Tumpeng Personal"
+                    data-price="85000"
+                    data-pricing-mode="per-guest"
+                    class="package-card__radio"
+                  />
+                  <span class="package-card__indicator" aria-hidden="true">
+                    <span class="package-card__dot"></span>
+                  </span>
+                  <div class="package-card__thumb">
+                    <img
+                      src="/images/pkg-mini-tumpeng-50e57d.png"
+                      alt="Mini Tumpeng Personal"
+                      width="128"
+                      height="128"
+                    />
+                  </div>
+                  <div class="package-card__details">
+                    <div>
+                      <h3 class="package-card__title">Mini Tumpeng Personal</h3>
+                      <p class="package-card__desc">
+                        A beautifully crafted personal-sized Tumpeng. Ideal for intimate
+                        celebrations, offering the full visual and culinary experience in
+                        a compact format.
+                      </p>
+                    </div>
+                    <p class="package-card__price">Rp. 85.000,- / portion</p>
+                  </div>
+                </label>
+
+                <!-- Package 3: Nasi Kuning Box -->
+                <label class="package-card" data-package-card>
+                  <input
+                    type="radio"
+                    name="package_id"
+                    value="nasi-kuning-box"
+                    data-name="Nasi Kuning Box"
+                    data-price="200000"
+                    data-pricing-mode="per-guest"
+                    class="package-card__radio"
+                  />
+                  <span class="package-card__indicator" aria-hidden="true">
+                    <span class="package-card__dot"></span>
+                  </span>
+                  <div class="package-card__thumb">
+                    <img
+                      src="/images/menu-nasi-kuning-box.png"
+                      alt="Nasi Kuning Box"
+                      width="128"
+                      height="128"
+                    />
+                  </div>
+                  <div class="package-card__details">
+                    <div>
+                      <h3 class="package-card__title">Nasi Kuning Box</h3>
+                      <p class="package-card__desc">
+                        Classic Indonesian nasi kuning served in a premium, structured
+                        bento box. Perfect for corporate lunches or individual portions
+                        with a selection of traditional side dishes.
+                      </p>
+                    </div>
+                    <p class="package-card__price">Rp. 200.000,- / box</p>
+                  </div>
+                </label>
+              </div>
+            </section>
+
+            <!-- Special Requests Section -->
+            <section class="res-card res-card--notes" aria-labelledby="specialRequestsLabel">
+              <label class="res-label res-label--dark" id="specialRequestsLabel" for="specialRequests">
+                Special Requests &amp; Dietary Notes
+              </label>
+              <p class="res-helper">
+                Let us know if you have any allergies or specific decoration requirements.
+              </p>
+              <textarea
+                id="specialRequests"
+                name="special_requests"
+                class="res-textarea"
+                rows="4"
+                placeholder="e.g. Please make the sambal extra spicy. No peanuts."
+              ></textarea>
+            </section>
+          </div>
+
+          <!-- Right Column: Sticky Reservation Summary Sidebar -->
+          <aside class="reservation-sidebar" aria-label="Reservation summary">
+            <div class="summary-card">
+              <h2 class="summary-title">Reservation Summary</h2>
+
+              <div class="summary-rows">
+                <div class="summary-row">
+                  <span class="summary-row__label">Date</span>
+                  <span class="summary-row__value" id="summaryDate">-</span>
+                </div>
+                <div class="summary-row">
+                  <span class="summary-row__label">Time</span>
+                  <span class="summary-row__value" id="summaryTime">-</span>
+                </div>
+                <div class="summary-row">
+                  <span class="summary-row__label">Guests</span>
+                  <span class="summary-row__value" id="summaryGuests">-</span>
+                </div>
+                <div class="summary-row">
+                  <span class="summary-row__label">Package</span>
+                  <span class="summary-row__value" id="summaryPackage">Not selected</span>
+                </div>
+              </div>
+
+              <div class="summary-totals">
+                <div class="summary-total-row">
+                  <span class="summary-total-row__label">Subtotal</span>
+                  <span class="summary-total-row__value" id="summarySubtotal">Rp. 0,-</span>
+                </div>
+                <div class="summary-total-row">
+                  <span class="summary-total-row__label">Tax (10%)</span>
+                  <span class="summary-total-row__value" id="summaryTax">Rp. 0,-</span>
+                </div>
+                <div class="summary-grand-row">
+                  <span class="summary-grand-row__label">Total</span>
+                  <span class="summary-grand-row__value" id="summaryTotal">Rp. 0,-</span>
+                </div>
+              </div>
+
+              <div id="reservationError" class="res-error" role="alert" hidden></div>
+
+              <button type="submit" class="btn-confirm-reservation">
+                Confirm Reservation
+              </button>
+
+              <p class="summary-note">
+                Make sure your reservation before payment.
+              </p>
+            </div>
+          </aside>
+        </form>
+      </main>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="confirm-modal-backdrop" id="confirmModalBackdrop" hidden>
+      <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+        <img
+          src="/images/icon-login-success.svg"
+          alt="Reservation confirmed"
+          width="72"
+          height="72"
+          class="confirm-modal__icon"
+        />
+        <h2 class="confirm-modal__title" id="confirmModalTitle">Reservation Confirmed!</h2>
+        <p class="confirm-modal__subtitle" id="confirmModalRef">Booking ID: #RES-DEMO-001</p>
+
+        <div class="confirm-modal__summary" id="confirmModalSummary"></div>
+
+        <div class="confirm-modal__actions">
+          <a href="/customer/index.html" class="confirm-modal__btn confirm-modal__btn--primary">Back to Home</a>
+          <a href="/customer/menu.html" class="confirm-modal__btn confirm-modal__btn--secondary">Browse Menu</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Feedback Toast -->
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/reservation.js"></script>
+  </body>
+</html>

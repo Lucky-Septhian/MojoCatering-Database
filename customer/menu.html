@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Menu — Mojo Kitchen Catering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Figtree:wght@500&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/menu.css" />
+  </head>
+  <body>
+    <div class="menu-page-wrapper">
+      <!-- Persistent Navigation Bar (Guest / Logged-in synced via localStorage) -->
+      <header class="navbar-outer">
+        <nav class="navbar" aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="/customer/index.html" class="nav-link">Home</a></li>
+            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+            <li><a href="/customer/menu.html" class="nav-link nav-link--active">Menu</a></li>
+          </ul>
+
+          <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
+
+          <!-- Guest Actions -->
+          <div class="nav-actions nav-actions--guest" id="guestNavActions">
+            <a href="/customer/register.html" class="btn-register">Register</a>
+            <a href="/customer/login.html" class="btn-login">Login</a>
+          </div>
+
+          <!-- Logged-in Actions -->
+          <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
+            <div class="user-profile-menu">
+              <button
+                type="button"
+                class="user-profile-trigger"
+                id="profileMenuBtn"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              >
+                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <img
+                  src="/images/icon-account.svg"
+                  alt="Account profile"
+                  width="56"
+                  height="56"
+                  class="user-profile-avatar"
+                />
+              </button>
+
+              <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
+                <div class="profile-dropdown__header">
+                  <span class="profile-dropdown__label">Signed in as</span>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                </div>
+                <button
+                  type="button"
+                  class="profile-dropdown__logout"
+                  id="logoutBtn"
+                  role="menuitem"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="nav-cart-btn"
+              id="navCartBtn"
+              aria-label="Shopping cart"
+            >
+              <img
+                src="/images/icon-cart-navbar.svg"
+                alt=""
+                width="40"
+                height="40"
+                class="nav-cart-icon"
+              />
+              <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Hero Banner with Blurred Backdrop -->
+      <section class="menu-hero" aria-labelledby="menuHeading">
+        <div class="menu-hero__backdrop" aria-hidden="true">
+          <img src="/images/menu-hero-bg.png" alt="" class="menu-hero__bg-img" />
+          <div class="menu-hero__fade menu-hero__fade--top"></div>
+          <div class="menu-hero__fade menu-hero__fade--bottom"></div>
+        </div>
+
+        <div class="menu-hero__content">
+          <div class="menu-hero__copy">
+            <h1 class="menu-hero__title" id="menuHeading">Menu Mojo Catering</h1>
+            <p class="menu-hero__subtitle">
+              Explore our carefully crafted menu featuring a variety of delicious
+              dishes made from fresh, high-quality ingredients. From savory mains to
+              refreshing drinks, there&rsquo;s something for everyone to enjoy.
+            </p>
+          </div>
+
+          <form class="menu-search" id="menuSearchForm" role="search">
+            <input
+              type="search"
+              id="menuSearchInput"
+              class="menu-search__input"
+              placeholder="What do you want to eat today?"
+              aria-label="Search menu dishes"
+            />
+            <button type="submit" class="menu-search__btn" aria-label="Search">
+              <img src="/images/icon-search.svg" alt="" width="53" height="53" />
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Filter & Sort Toolbar -->
+      <main class="menu-main">
+        <div class="menu-toolbar">
+          <div class="menu-toolbar__controls">
+            <!-- Category Filter Pill -->
+            <div class="filter-dropdown-wrap">
+              <div class="filter-pill" id="categoryFilterPill">
+                <span class="filter-chip" id="activeCategoryChip">
+                  <span id="activeCategoryLabel">All</span>
+                  <button
+                    type="button"
+                    class="filter-chip__clear"
+                    id="clearCategoryBtn"
+                    aria-label="Reset category filter"
+                  >
+                    <img src="/images/icon-chip-cancel.svg" alt="" width="16" height="16" />
+                  </button>
+                </span>
+                <button
+                  type="button"
+                  class="filter-pill__toggle"
+                  id="categoryToggleBtn"
+                  aria-haspopup="listbox"
+                  aria-expanded="false"
+                  aria-label="Choose category"
+                >
+                  <img src="/images/icon-filter-menu.svg" alt="" width="38" height="38" />
+                </button>
+              </div>
+
+              <div class="toolbar-menu" id="categoryMenu" role="listbox" hidden>
+                <button type="button" class="toolbar-menu__item toolbar-menu__item--active" data-category="all">
+                  All
+                </button>
+                <button type="button" class="toolbar-menu__item" data-category="packages">
+                  Packages
+                </button>
+                <button type="button" class="toolbar-menu__item" data-category="main-dishes">
+                  Main Dishes
+                </button>
+                <button type="button" class="toolbar-menu__item" data-category="side-dishes">
+                  Side Dishes
+                </button>
+                <button type="button" class="toolbar-menu__item" data-category="pre-order">
+                  Special Pre-Order
+                </button>
+              </div>
+            </div>
+
+            <!-- Sort By Pill -->
+            <div class="sort-dropdown-wrap">
+              <button
+                type="button"
+                class="sort-pill"
+                id="sortToggleBtn"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              >
+                <span id="sortLabel">Sort By</span>
+                <svg class="sort-pill__chevron" width="14" height="9" viewBox="0 0 14 9" fill="none" aria-hidden="true">
+                  <path d="M1.5 1.5L7 7L12.5 1.5" stroke="#111827" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+
+              <div class="toolbar-menu" id="sortMenu" role="listbox" hidden>
+                <button type="button" class="toolbar-menu__item toolbar-menu__item--active" data-sort="default">
+                  Default
+                </button>
+                <button type="button" class="toolbar-menu__item" data-sort="name-asc">
+                  Name (A&ndash;Z)
+                </button>
+                <button type="button" class="toolbar-menu__item" data-sort="price-asc">
+                  Price (Low to High)
+                </button>
+                <button type="button" class="toolbar-menu__item" data-sort="price-desc">
+                  Price (High to Low)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Column Menu Grid -->
+        <section class="menu-grid" id="menuGrid" aria-label="Mojo Catering menu items"></section>
+
+        <!-- Empty Search State -->
+        <div class="menu-empty" id="menuEmpty" hidden>
+          <p>No dishes matched your search. Try another keyword or reset filters.</p>
+          <button type="button" class="menu-empty__reset" id="resetAllBtn">
+            Show All Menu
+          </button>
+        </div>
+      </main>
+    </div>
+
+    <!-- Dish Detail Modal -->
+    <div class="detail-modal-backdrop" id="detailModalBackdrop" hidden>
+      <div class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+        <button type="button" class="detail-modal__close" id="detailModalClose" aria-label="Close">
+          &times;
+        </button>
+        <img src="" alt="" class="detail-modal__img" id="detailModalImg" />
+        <div class="detail-modal__body">
+          <span class="detail-modal__badge" id="detailModalCategory"></span>
+          <h2 class="detail-modal__title" id="detailModalTitle"></h2>
+          <p class="detail-modal__desc" id="detailModalDesc"></p>
+          <div class="detail-modal__footer">
+            <span class="detail-modal__price" id="detailModalPrice"></span>
+            <button type="button" class="btn-order-now btn-order-now--lg" id="detailModalOrderBtn">
+              Order Now
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Feedback Toast -->
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/menu.js"></script>
+  </body>
+</html>

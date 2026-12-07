@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Orders &amp; Transactions — Mojo Kitchen Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/admin.css" />
+  </head>
+  <body data-admin-page="orders">
+    <div class="admin-shell">
+      <aside class="admin-sidebar" aria-label="Admin navigation">
+        <div>
+          <a href="/admin/dashboard.html" class="admin-brand">
+            Mojo<br />Kitchen<span class="admin-brand__dot"></span>
+          </a>
+          <p class="admin-nav-caption">Menu</p>
+          <nav class="admin-nav">
+            <a href="/admin/dashboard.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Dashboard</span></span></a>
+            <a href="/admin/menu.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Product</span></span><span>&#9662;</span></a>
+            <div class="admin-nav__sublist">
+              <a href="/admin/menu.html" class="admin-nav__sublink">Menu</a>
+              <a href="/admin/menu.html?action=add" class="admin-nav__sublink">Add Menu</a>
+            </div>
+            <a href="/admin/orders.html" class="admin-nav__link admin-nav__link--active"><span class="admin-nav__link-left"><span>Order</span></span><span>&#9662;</span></a>
+            <div class="admin-nav__sublist">
+              <a href="/admin/orders.html" class="admin-nav__sublink admin-nav__sublink--active">Transaction</a>
+              <a href="/admin/orders.html?tab=invoices" class="admin-nav__sublink">Invoices</a>
+              <a href="/admin/orders.html?tab=create" class="admin-nav__sublink">Create Invoice</a>
+            </div>
+            <a href="/admin/users.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Users</span></span></a>
+            <a href="/admin/report.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Report</span></span></a>
+            <a href="/admin/settings.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Setting</span></span></a>
+          </nav>
+        </div>
+        <p class="admin-sidebar__footer">&copy; 2026 Mojo Kitchen</p>
+      </aside>
+
+      <div class="admin-body">
+        <header class="admin-topbar">
+          <div class="admin-topbar__left">
+            <div class="admin-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#6B7280" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="search" id="adminSearchInput" placeholder="Search orders or customers..." aria-label="Search orders" />
+            </div>
+          </div>
+          <div class="admin-topbar__right">
+            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Notifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <div class="admin-user-wrap">
+              <button type="button" class="admin-user-btn" id="adminUserBtn">
+                <img src="/images/icon-account.svg" alt="" width="34" height="34" />
+                <span id="adminUserName">Admin Demo</span>
+                <span>&#9662;</span>
+              </button>
+              <div class="admin-dropdown" id="adminDropdown" hidden>
+                <a href="/customer/index.html" class="admin-dropdown__item">Customer Homepage</a>
+                <a href="/courier/dashboard.html" class="admin-dropdown__item">Courier Portal</a>
+                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn">Logout</button>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main class="admin-content">
+          <div class="admin-header-row">
+            <h1 class="admin-page-title">Orders, Payment Validation &amp; Courier Assignment</h1>
+            <select id="orderStatusFilter" class="table-select" style="height:36px;padding:0 12px;">
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Paid">Paid</option>
+              <option value="Preparing">Preparing</option>
+              <option value="On Delivery">On Delivery</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+
+          <section class="panel-card">
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Menu Summary</th>
+                    <th>Amount</th>
+                    <th>Payment</th>
+                    <th>Order Status</th>
+                    <th>Assigned Courier</th>
+                  </tr>
+                </thead>
+                <tbody id="adminOrdersBody"></tbody>
+              </table>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/admin.js"></script>
+  </body>
+</html>

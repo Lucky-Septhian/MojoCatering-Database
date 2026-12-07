@@ -1,0 +1,569 @@
+@import './navbar.css';
+
+:root {
+  --color-white: #ffffff;
+  --color-background: #f9fafb;
+  --color-text-primary: #111827;
+  --color-text-secondary: #6b7280;
+  --color-primary: #ef4444;
+  --color-secondary: #22c55e;
+  --color-secondary-hover: #16a34a;
+  --color-border-dark: #374151;
+  --color-border-light: #d1d5db;
+
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--color-white);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.payment-page-wrapper {
+  width: 100%;
+  max-width: 1728px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding-top: 36px;
+  padding-bottom: 80px;
+  background-color: var(--color-white);
+}
+
+.payment-stage {
+  padding: 44px 64px 24px;
+}
+
+.payment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(360px, 0.85fr);
+  align-items: start;
+  gap: 88px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* ==========================================================================
+   Left Column: PAYMENT & Method Selector (Matches all 4 Figma screenshots)
+   ========================================================================== */
+.payment-header {
+  margin-bottom: 24px;
+}
+
+.payment-heading,
+.summary-heading {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 40px;
+  color: #000000;
+}
+
+.payment-subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.method-selector-box {
+  padding: 24px;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-text-secondary);
+  border-radius: 16px;
+}
+
+.method-selector-title {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 24px;
+  color: #000000;
+  margin-bottom: 18px;
+}
+
+.method-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.method-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.method-card:hover {
+  border-color: var(--color-secondary);
+}
+
+.method-card--selected {
+  border-color: var(--color-secondary);
+  background-color: #f0fdf4;
+}
+
+.method-card__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.method-card__icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: block;
+}
+
+.method-card__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.method-card__name {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-text-primary);
+}
+
+.method-card__desc {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-text-secondary);
+}
+
+.method-card__radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1.5px solid #d1d5db;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.method-card--selected .method-card__radio {
+  border: 2px solid var(--color-secondary-hover);
+  box-shadow: inset 0 0 0 4px #f0fdf4;
+}
+
+/* ==========================================================================
+   Dynamic Details Card (Bank Transfer & Cash on Delivery)
+   ========================================================================== */
+.detail-panel {
+  margin-top: 28px;
+  padding: 26px 28px;
+  background-color: var(--color-white);
+  border-radius: 14px;
+  box-shadow: 0px 4px 18px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(17, 24, 39, 0.06);
+}
+
+.detail-panel[hidden] {
+  display: none;
+}
+
+.detail-panel__title {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 24px;
+  color: #000000;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* Bank Transfer Details */
+.bank-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.bank-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.bank-row__label {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.bank-row__value {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--color-text-primary);
+}
+
+.bank-row__value--copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.copy-btn {
+  padding: 4px 10px;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  background-color: #ecfdf5;
+  color: #047857;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.copy-btn:hover {
+  background-color: #d1fae5;
+}
+
+.bank-note-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background-color: #ecfdf5;
+  color: #059669;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.bank-note-pill__bang {
+  font-weight: 700;
+}
+
+/* Cash on Delivery Important Notes */
+.cod-notes-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 22px;
+  background-color: #fefce8;
+  border-radius: 10px;
+}
+
+.cod-notes-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.cod-notes-heading {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  margin-bottom: 8px;
+}
+
+.cod-notes-list {
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--color-text-primary);
+}
+
+/* ==========================================================================
+   Right Column: ORDER SUMMARY & Pay Now
+   ========================================================================== */
+.summary-heading {
+  margin-bottom: 24px;
+}
+
+.summary-box {
+  padding: 22px 24px 20px;
+  background-color: var(--color-background);
+  border: 1px solid var(--color-text-secondary);
+  border-radius: 8px;
+}
+
+.summary-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.summary-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.summary-line strong {
+  font-weight: 600;
+}
+
+.summary-tax {
+  color: var(--color-primary);
+}
+
+.summary-discount {
+  color: var(--color-secondary-hover);
+}
+
+.summary-dashed {
+  border: none;
+  border-top: 1px dashed var(--color-border-dark);
+  margin: 16px 0;
+}
+
+.summary-total-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.promo-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 5px 5px 18px;
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border-light);
+  border-radius: 9999px;
+}
+
+.promo-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+
+.promo-apply-btn {
+  height: 38px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 9999px;
+  background-color: var(--color-secondary-hover);
+  color: var(--color-white);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.promo-hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  padding-left: 10px;
+}
+
+.payment-error {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background-color: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #991b1b;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.payment-error[hidden] {
+  display: none;
+}
+
+.btn-pay-now {
+  width: 100%;
+  height: 52px;
+  margin-top: 20px;
+  border: none;
+  border-radius: 9999px;
+  background-color: var(--color-secondary);
+  color: var(--color-white);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 17px;
+  box-shadow: 0px 6px 16px rgba(34, 197, 94, 0.35);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-pay-now:hover {
+  background-color: var(--color-secondary-hover);
+  transform: translateY(-1px);
+}
+
+.payment-back-links {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  padding-inline: 8px;
+}
+
+.payment-back-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.payment-back-link:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
+
+/* Confirmation Modal & Toast */
+.confirm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: rgba(17, 24, 39, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.confirm-modal-backdrop[hidden] {
+  display: none;
+}
+
+.confirm-modal {
+  width: 100%;
+  max-width: 480px;
+  padding: 36px 32px;
+  background-color: var(--color-white);
+  border-radius: 16px;
+  text-align: center;
+  box-shadow: 0px 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.confirm-modal__icon {
+  display: block;
+  margin: 0 auto 14px;
+}
+
+.confirm-modal__title {
+  font-weight: 700;
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+
+.confirm-modal__ref {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  margin-bottom: 18px;
+}
+
+.confirm-modal__body {
+  text-align: left;
+  padding: 16px;
+  border-radius: 8px;
+  background-color: var(--color-background);
+  border: 1px solid #e5e7eb;
+  font-size: 14px;
+  line-height: 22px;
+  margin-bottom: 22px;
+}
+
+.confirm-modal__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.confirm-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: 9999px;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.confirm-btn--primary {
+  background-color: var(--color-secondary);
+  color: var(--color-white);
+}
+
+.confirm-btn--secondary {
+  background-color: var(--color-white);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-dark);
+}
+
+.toast {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 100;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background-color: var(--color-text-primary);
+  color: var(--color-white);
+  font-weight: 500;
+  font-size: 14px;
+  box-shadow: 0px 10px 24px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.toast--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 1440px) {
+  .payment-stage {
+    padding: 36px 48px 24px;
+  }
+
+  .payment-layout {
+    gap: 56px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .payment-layout {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+}

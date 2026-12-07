@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Customer Reviews — Mojo Kitchen Catering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/reviews.css" />
+  </head>
+  <body>
+    <div class="reviews-page-wrapper">
+      <!-- Persistent Navigation Bar (Guest / Logged-in synced via localStorage) -->
+      <header class="navbar-outer">
+        <nav class="navbar" aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="/customer/index.html" class="nav-link">Home</a></li>
+            <li><a href="/customer/about.html" class="nav-link nav-link--active">About Us</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+            <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+          </ul>
+
+          <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
+
+          <!-- Guest Actions -->
+          <div class="nav-actions nav-actions--guest" id="guestNavActions">
+            <a href="/customer/register.html" class="btn-register">Register</a>
+            <a href="/customer/login.html" class="btn-login">Login</a>
+          </div>
+
+          <!-- Logged-in Actions -->
+          <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
+            <div class="user-profile-menu">
+              <button
+                type="button"
+                class="user-profile-trigger"
+                id="profileMenuBtn"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              >
+                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <img
+                  src="/images/icon-account.svg"
+                  alt="Account profile"
+                  width="56"
+                  height="56"
+                  class="user-profile-avatar"
+                />
+              </button>
+
+              <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
+                <div class="profile-dropdown__header">
+                  <span class="profile-dropdown__label">Signed in as</span>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                </div>
+                <button
+                  type="button"
+                  class="profile-dropdown__logout"
+                  id="logoutBtn"
+                  role="menuitem"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="nav-cart-btn"
+              id="navCartBtn"
+              aria-label="Shopping cart"
+            >
+              <img
+                src="/images/icon-cart-navbar.svg"
+                alt=""
+                width="40"
+                height="40"
+                class="nav-cart-icon"
+              />
+              <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Testimonials Stage -->
+      <main class="reviews-stage">
+        <!-- Left Back Arrow (<) returning directly to About Us -->
+        <div class="reviews-arrow-rail">
+          <a
+            href="/customer/about.html"
+            class="slide-btn"
+            aria-label="Back to About Us"
+            title="Back to About Us"
+          >
+            <img
+              src="/images/slide-btn-bg.svg"
+              alt=""
+              class="slide-btn__bg"
+              aria-hidden="true"
+            />
+            <img
+              src="/images/icon-prev.svg"
+              alt=""
+              class="slide-btn__icon"
+              aria-hidden="true"
+            />
+          </a>
+        </div>
+
+        <!-- Center Content: Header + 3x2 Testimonials Grid -->
+        <div class="reviews-content">
+          <header class="reviews-header">
+            <p class="reviews-eyebrow">Testimonials</p>
+            <h1 class="reviews-title">What do our customers say?</h1>
+            <div class="reviews-underline" aria-hidden="true"></div>
+          </header>
+
+          <section
+            class="reviews-grid"
+            id="reviewsGrid"
+            aria-label="Customer testimonials"
+          ></section>
+        </div>
+
+        <!-- Right spacer column to keep 3x2 grid visually centered -->
+        <div class="reviews-spacer-rail" aria-hidden="true"></div>
+      </main>
+    </div>
+
+    <!-- Action Feedback Toast -->
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/reviews.js"></script>
+  </body>
+</html>

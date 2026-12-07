@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Carts — Mojo Kitchen Catering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/cart.css" />
+  </head>
+  <body>
+    <div class="cart-page-wrapper">
+      <!-- Persistent Navigation Bar (Guest / Logged-in synced via localStorage) -->
+      <header class="navbar-outer">
+        <nav class="navbar" aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="/customer/index.html" class="nav-link">Home</a></li>
+            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+            <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+          </ul>
+
+          <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
+
+          <!-- Guest Actions -->
+          <div class="nav-actions nav-actions--guest" id="guestNavActions">
+            <a href="/customer/register.html" class="btn-register">Register</a>
+            <a href="/customer/login.html" class="btn-login">Login</a>
+          </div>
+
+          <!-- Logged-in Actions -->
+          <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
+            <div class="user-profile-menu">
+              <button
+                type="button"
+                class="user-profile-trigger"
+                id="profileMenuBtn"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              >
+                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <img
+                  src="/images/icon-account.svg"
+                  alt="Account profile"
+                  width="56"
+                  height="56"
+                  class="user-profile-avatar"
+                />
+              </button>
+
+              <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
+                <div class="profile-dropdown__header">
+                  <span class="profile-dropdown__label">Signed in as</span>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                </div>
+                <button
+                  type="button"
+                  class="profile-dropdown__logout"
+                  id="logoutBtn"
+                  role="menuitem"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="nav-cart-btn nav-cart-btn--active"
+              id="navCartBtn"
+              aria-label="Shopping cart"
+            >
+              <img
+                src="/images/icon-cart-navbar.svg"
+                alt=""
+                width="40"
+                height="40"
+                class="nav-cart-icon"
+              />
+              <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Main 2-Column Cart Stage -->
+      <main class="cart-stage">
+        <div class="cart-layout">
+          <!-- Left Column: CARTS + Search + Item List -->
+          <section class="cart-left" aria-labelledby="cartsHeading">
+            <div class="cart-top-bar">
+              <h1 class="cart-heading" id="cartsHeading">CARTS</h1>
+
+              <div class="cart-search">
+                <span class="cart-search__icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <circle cx="11" cy="11" r="7" stroke="#FFFFFF" stroke-width="2.2" />
+                    <path d="M16.5 16.5L21 21" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+                  </svg>
+                </span>
+                <input
+                  type="search"
+                  id="cartSearchInput"
+                  class="cart-search__input"
+                  placeholder="Search item in cart..."
+                  aria-label="Search item in cart"
+                />
+              </div>
+            </div>
+
+            <div class="cart-list" id="cartList"></div>
+
+            <div class="cart-empty" id="cartEmpty" hidden>
+              <p class="cart-empty__text">Your cart is empty.</p>
+              <div class="cart-empty__actions">
+                <a href="/customer/menu.html" class="cart-empty__btn cart-empty__btn--primary">
+                  Browse Menu
+                </a>
+                <button
+                  type="button"
+                  class="cart-empty__btn cart-empty__btn--secondary"
+                  id="restoreSampleBtn"
+                >
+                  Load Sample Items
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Right Column: SUMMARY + Promo Code + CHECKOUT -->
+          <aside class="cart-summary-col" aria-labelledby="summaryHeading">
+            <h2 class="summary-heading" id="summaryHeading">SUMMARY</h2>
+
+            <div class="summary-box">
+              <div class="summary-group">
+                <div class="summary-line">
+                  <span>Total Items</span>
+                  <strong id="summaryTotalItems">0 Items</strong>
+                </div>
+                <div class="summary-line">
+                  <span>Sub total</span>
+                  <strong id="summarySubtotal">Rp. 0</strong>
+                </div>
+                <div class="summary-line">
+                  <span>Delivery fee</span>
+                  <strong id="summaryDelivery">Rp. 0</strong>
+                </div>
+                <div class="summary-line">
+                  <span>Estimated arrival</span>
+                  <strong>40 min</strong>
+                </div>
+              </div>
+
+              <hr class="summary-dashed" />
+
+              <div class="summary-group">
+                <div class="summary-line">
+                  <span>Tax (10%)</span>
+                  <strong class="summary-tax" id="summaryTax">Rp. 0</strong>
+                </div>
+                <div class="summary-line">
+                  <span>Discount</span>
+                  <strong class="summary-discount" id="summaryDiscount">-</strong>
+                </div>
+              </div>
+
+              <hr class="summary-dashed" />
+
+              <div class="summary-total-line">
+                <span>Total</span>
+                <strong id="summaryTotal">Rp. 0</strong>
+              </div>
+
+              <hr class="summary-dashed" />
+
+              <form class="promo-form" id="promoForm">
+                <input
+                  type="text"
+                  id="promoInput"
+                  class="promo-input"
+                  placeholder="Enter promo code (optional)"
+                  aria-label="Promo code"
+                />
+                <button type="submit" class="promo-apply-btn">APPLY</button>
+              </form>
+              <p class="promo-hint" id="promoStatus">Try: MOJO10 or TUMPENG50</p>
+            </div>
+
+            <a href="/customer/payment.html" class="btn-checkout" id="checkoutBtn">
+              CHECKOUT
+            </a>
+
+            <div class="cart-back-links">
+              <a href="/customer/menu.html" class="cart-back-link">&larr; Continue Shopping</a>
+              <a href="/customer/index.html" class="cart-back-link">Back to Home</a>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/cart.js"></script>
+  </body>
+</html>

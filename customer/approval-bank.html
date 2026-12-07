@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Waiting for Approval (Bank Transfer) — Mojo Kitchen Catering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/payment-flow.css" />
+  </head>
+  <body data-flow-page="approval-bank">
+    <main class="approval-page">
+      <section class="approval-container" aria-labelledby="approvalHeading">
+        <p class="approval-brand">Mojo Kitchen</p>
+
+        <div class="approval-icon-box" aria-hidden="true">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+            <path
+              d="M6 3h12M6 21h12M8 3v3.5a4 4 0 0 0 1.6 3.2L12 11.5l2.4-1.8A4 4 0 0 0 16 6.5V3M8 21v-3.5a4 4 0 0 1 1.6-3.2L12 12.5l2.4 1.8a4 4 0 0 1 1.6 3.2V21"
+              stroke="#15803D"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+
+        <h1 class="approval-title" id="approvalHeading">Waiting for Approval</h1>
+        <p class="approval-subtitle">
+          We are verifying your payment.<br />
+          This process usually takes a few moments.
+        </p>
+
+        <div class="approval-card">
+          <div class="approval-row">
+            <span class="approval-row__label">Order ID</span>
+            <strong class="approval-row__value" id="approvalOrderId">#ORD-DEMO-001</strong>
+          </div>
+          <div class="approval-row">
+            <span class="approval-row__label">Payment Method</span>
+            <strong class="approval-row__value">Bank Transfer</strong>
+          </div>
+          <div class="approval-row">
+            <span class="approval-row__label">Total Amount</span>
+            <strong class="approval-row__amount" id="approvalTotalAmount">Rp 913.000</strong>
+          </div>
+        </div>
+
+        <button type="button" class="btn-refresh-status" id="refreshStatusBtn">
+          Refresh Status
+        </button>
+
+        <a href="/customer/index.html" class="approval-home-link">Back to Home</a>
+      </section>
+    </main>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/payment-flow.js"></script>
+  </body>
+</html>

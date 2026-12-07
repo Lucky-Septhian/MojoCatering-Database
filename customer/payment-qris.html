@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QRIS Payment — Mojo Kitchen Catering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/payment-flow.css" />
+  </head>
+  <body data-flow-page="qris">
+    <div class="qris-page">
+      <header class="qris-top-bar">
+        <a href="/customer/payment.html" class="back-methods-link">
+          <span class="back-methods-link__arrow" aria-hidden="true">&larr;</span>
+          <span>Back To Payment Methods</span>
+        </a>
+      </header>
+
+      <main class="qris-center">
+        <section class="qris-card" aria-labelledby="qrisHeading">
+          <header class="qris-card__header">
+            <h1 class="qris-card__title" id="qrisHeading">Complete Your Payment</h1>
+            <p class="qris-card__subtitle">Scan this QR code</p>
+          </header>
+
+          <div class="qris-card__grid">
+            <!-- Left QR Box -->
+            <div class="qris-qr-panel">
+              <div class="qris-qr-frame">
+                <img
+                  src="/images/qris-code.svg"
+                  alt="QRIS Payment Code for Mojo Kitchen"
+                  width="180"
+                  height="180"
+                  class="qris-qr-img"
+                />
+              </div>
+              <div class="qris-timer-pill" aria-live="polite">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="13" r="8" stroke="#DC2626" stroke-width="2" />
+                  <path d="M12 9V13L14.5 14.5M9 3H15" stroke="#DC2626" stroke-width="2" stroke-linecap="round" />
+                </svg>
+                <span>Expires in <strong id="countdownTimer">14:59</strong></span>
+              </div>
+            </div>
+
+            <!-- Right Transaction Summary -->
+            <div class="qris-summary-panel">
+              <h2 class="qris-summary__title">Transaction Summary</h2>
+
+              <div class="qris-summary__rows">
+                <div class="qris-summary__row">
+                  <span class="qris-summary__label">Merchant Name</span>
+                  <strong class="qris-summary__value">Mojo Kitchen</strong>
+                </div>
+                <div class="qris-summary__row">
+                  <span class="qris-summary__label">Order ID</span>
+                  <strong class="qris-summary__value" id="qrisOrderId">#ORD-DEMO-001</strong>
+                </div>
+              </div>
+
+              <div class="qris-summary__total">
+                <span class="qris-summary__label">Total Amount</span>
+                <strong class="qris-summary__amount" id="qrisTotalAmount">Rp 913.000</strong>
+              </div>
+
+              <button type="button" class="btn-check-status" id="checkStatusBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M21 12a9 9 0 0 1-15.36 6.36M3 12a9 9 0 0 1 15.36-6.36M21 4v5h-5M3 20v-5h5" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Check Payment Status</span>
+              </button>
+
+              <p class="qris-summary__note">
+                <strong>Do not close</strong> this page until payment is successful.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/payment-flow.js"></script>
+  </body>
+</html>

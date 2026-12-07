@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Order History — Mojo Kitchen Catering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/profile.css" />
+  </head>
+  <body data-profile-page="history">
+    <div class="profile-page-wrapper">
+      <header class="navbar-outer">
+        <nav class="navbar" aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="/customer/index.html" class="nav-link">Home</a></li>
+            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+            <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+          </ul>
+          <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
+          <div class="nav-actions nav-actions--guest" id="guestNavActions">
+            <a href="/customer/register.html" class="btn-register">Register</a>
+            <a href="/customer/login.html" class="btn-login">Login</a>
+          </div>
+          <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
+            <div class="user-profile-menu">
+              <button type="button" class="user-profile-trigger user-profile-trigger--active" id="profileMenuBtn" aria-haspopup="menu" aria-expanded="false">
+                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <img src="/images/icon-account.svg" alt="Account profile" width="44" height="44" class="user-profile-avatar" />
+              </button>
+              <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
+                <div class="profile-dropdown__header">
+                  <span class="profile-dropdown__label">Signed in as</span>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                </div>
+                <button type="button" class="profile-dropdown__logout" id="logoutBtn" role="menuitem">Logout</button>
+              </div>
+            </div>
+            <button type="button" class="nav-cart-btn" id="navCartBtn" aria-label="Shopping cart">
+              <img src="/images/icon-cart-navbar.svg" alt="" width="40" height="40" class="nav-cart-icon" />
+              <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <main class="profile-stage">
+        <aside class="profile-sidebar" aria-label="Account navigation">
+          <nav class="profile-nav">
+            <a href="/customer/profile.html" class="profile-nav__item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span>Profile</span>
+            </a>
+            <a href="/customer/profile-orders.html" class="profile-nav__item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 4h16v16H4V4zm4 4h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span>My Orders</span>
+            </a>
+            <a href="/customer/profile-history.html" class="profile-nav__item profile-nav__item--active">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span>Order History</span>
+            </a>
+            <a href="/customer/profile-addresses.html" class="profile-nav__item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="11" r="2" stroke="currentColor" stroke-width="1.8"/></svg>
+              <span>Saved Addresses</span>
+            </a>
+            <a href="/customer/profile-security.html" class="profile-nav__item">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              <span>Security</span>
+            </a>
+          </nav>
+        </aside>
+
+        <div class="profile-main">
+          <section class="profile-card">
+            <div class="pcard-header">
+              <h1 class="pcard-title">Order History</h1>
+              <span class="status-pill status-pill--completed">All Completed</span>
+            </div>
+            <div class="order-full-list" id="historyList"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/profile.js"></script>
+  </body>
+</html>

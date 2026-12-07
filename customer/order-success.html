@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Order Confirmed — Mojo Kitchen Catering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/order.css" />
+  </head>
+  <body data-order-page="success">
+    <main class="order-success-page">
+      <section class="order-success-box" aria-labelledby="orderSuccessHeading">
+        <div class="order-success-icon" aria-hidden="true">
+          <div class="order-success-icon__inner">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5 12.5L9.5 17L19 7.5"
+                stroke="#FFFFFF"
+                stroke-width="2.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+        </div>
+
+        <h1 class="order-success-title" id="orderSuccessHeading">
+          Thank You for Your Order!
+        </h1>
+        <p class="order-success-subtitle">
+          Your payment was successful and your order is officially booked.
+        </p>
+
+        <div class="order-id-box">
+          <span class="order-id-box__label">ORDER ID</span>
+          <strong class="order-id-box__value" id="successOrderId">#ORD-DEMO-001</strong>
+        </div>
+
+        <div class="order-success-actions">
+          <a href="/customer/order-tracking.html" class="btn-track-order">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M1 3h15v13H1V3zm15 5h4l3 3v5h-7V8zM5.5 18.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm13 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"
+                fill="#FFFFFF"
+              />
+            </svg>
+            <span>Track My Order</span>
+          </a>
+
+          <button type="button" class="btn-download-receipt" id="downloadReceiptBtn">
+            Download Receipt
+          </button>
+        </div>
+
+        <a href="/customer/index.html" class="order-success-home">Back to Home</a>
+      </section>
+    </main>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/order.js"></script>
+  </body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Confirm Completion — Mojo Kitchen Courier</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/courier-delivery.css" />
+  </head>
+  <body data-delivery-page="confirm">
+    <main class="confirm-page">
+      <div class="confirm-container">
+        <header class="confirm-header">
+          <div class="confirm-header__row">
+            <span class="confirm-check-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="10" fill="#15803D" />
+                <path d="M8 12.5L10.8 15.2L16.2 9.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <h1 class="confirm-title">Confirm Completion</h1>
+          </div>
+          <p class="confirm-subtitle" id="confirmOrderSubtitle">
+            Finalize the delivery for Order #ORD-DEMO-001
+          </p>
+        </header>
+
+        <!-- Customer & Destination 2-Column Cards -->
+        <div class="confirm-info-grid">
+          <section class="confirm-card">
+            <span class="confirm-card__label">CUSTOMER</span>
+            <div class="confirm-card__row">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" stroke="#111827" stroke-width="1.8" />
+                <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" stroke="#111827" stroke-width="1.8" />
+              </svg>
+              <div>
+                <p class="confirm-card__value" id="confirmCustomerName">Budi Santoso</p>
+                <p class="confirm-card__sub" id="confirmCustomerPhone">0812-0000-0001</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="confirm-card">
+            <span class="confirm-card__label">DESTINATION</span>
+            <div class="confirm-card__row">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" stroke="#111827" stroke-width="1.8" />
+                <circle cx="12" cy="11" r="2" stroke="#111827" stroke-width="1.8" />
+              </svg>
+              <div>
+                <p class="confirm-card__value" id="confirmDestName">Rumah Pelanggan (Malang)</p>
+                <p class="confirm-card__sub" id="confirmDestAddr">Jl. Melati No. 10, Blok A, Malang 65112</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Order Summary Card -->
+        <section class="confirm-summary-card" aria-label="Order summary">
+          <div class="confirm-summary-card__head">Order Summary</div>
+          <div class="confirm-summary-card__body">
+            <div class="confirm-summary-item">
+              <img
+                src="/images/menu-tumpeng-nusantara-78e0a6.png"
+                alt="Tumpeng Nusantara Packages"
+                width="64"
+                height="64"
+                class="confirm-summary-item__img"
+              />
+              <div>
+                <p class="confirm-summary-item__name" id="confirmItemName">Tumpeng Nusantara Packages</p>
+                <p class="confirm-summary-item__qty">x1</p>
+              </div>
+            </div>
+            <strong class="confirm-summary-item__price">Rp 913.000</strong>
+          </div>
+        </section>
+
+        <!-- Proof of Delivery Upload Card -->
+        <section class="confirm-card confirm-pod-card" aria-labelledby="podHeading">
+          <h2 class="confirm-pod-title" id="podHeading">Proof of Delivery</h2>
+
+          <div class="pod-dropzone" id="podDropzone">
+            <input type="file" id="podFileInput" accept="image/*" hidden />
+            <img src="" alt="Proof of delivery preview" id="podPreviewImg" class="pod-preview-img" hidden />
+            <div id="podPlaceholder" class="pod-placeholder">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" stroke="#6B7280" stroke-width="1.8" />
+                <circle cx="12" cy="13" r="3.5" stroke="#6B7280" stroke-width="1.8" />
+              </svg>
+              <p class="pod-placeholder__title">Tap to take or upload a photo</p>
+              <p class="pod-placeholder__sub">Required to complete the order</p>
+            </div>
+          </div>
+        </section>
+
+        <button type="button" class="btn-complete-order" id="completeOrderBtn">
+          <span>Complete Order</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <div class="confirm-back-row">
+          <a href="/courier/delivery.html" class="confirm-back-link">&larr; Back to Delivery Map</a>
+        </div>
+      </div>
+    </main>
+
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/courier-delivery.js"></script>
+  </body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>About Us — Mojo Kitchen Catering</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/about.css" />
+  </head>
+  <body>
+    <div class="about-page-wrapper">
+      <!-- Persistent Navigation Bar (Guest / Logged-in synced via localStorage) -->
+      <header class="navbar-outer">
+        <nav class="navbar" aria-label="Primary navigation">
+          <ul class="nav-links">
+            <li><a href="/customer/index.html" class="nav-link">Home</a></li>
+            <li><a href="/customer/about.html" class="nav-link nav-link--active">About Us</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+            <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+          </ul>
+
+          <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
+
+          <!-- Guest Actions -->
+          <div class="nav-actions nav-actions--guest" id="guestNavActions">
+            <a href="/customer/register.html" class="btn-register">Register</a>
+            <a href="/customer/login.html" class="btn-login">Login</a>
+          </div>
+
+          <!-- Logged-in Actions -->
+          <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
+            <div class="user-profile-menu">
+              <button
+                type="button"
+                class="user-profile-trigger"
+                id="profileMenuBtn"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              >
+                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <img
+                  src="/images/icon-account.svg"
+                  alt="Account profile"
+                  width="56"
+                  height="56"
+                  class="user-profile-avatar"
+                />
+              </button>
+
+              <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
+                <div class="profile-dropdown__header">
+                  <span class="profile-dropdown__label">Signed in as</span>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                </div>
+                <button
+                  type="button"
+                  class="profile-dropdown__logout"
+                  id="logoutBtn"
+                  role="menuitem"
+                >
+                  Logout
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              class="nav-cart-btn"
+              id="navCartBtn"
+              aria-label="Shopping cart"
+            >
+              <img
+                src="/images/icon-cart-navbar.svg"
+                alt=""
+                width="40"
+                height="40"
+                class="nav-cart-icon"
+              />
+              <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Main About Us Editorial Stage -->
+      <main class="about-stage">
+        <div class="about-carousel-viewport">
+          <div class="about-carousel-track" id="aboutTrack">
+            <!-- Slide 1: Exact Figma Screenshot Layout -->
+            <section class="about-slide" aria-labelledby="aboutHeading">
+              <div class="about-composition">
+                <!-- Left Info Card -->
+                <article class="about-card">
+                  <div class="about-card__inner">
+                    <h1 class="about-card__title" id="aboutHeading">
+                      About Mojo<br />Kitchen
+                    </h1>
+
+                    <p class="about-card__subtitle">
+                      Delivering Quality Catering Since <span class="about-year">2010</span>
+                    </p>
+
+                    <div class="about-card__body">
+                      <p>
+                        Based in Malang, we specialize in authentic Indonesian
+                        tumpeng catering for all occasions. From family gatherings to
+                        corporate events, we bring the taste of tradition to your
+                        celebrations.
+                      </p>
+                      <p>
+                        Our commitment to quality, freshness, and authentic flavors
+                        has made us the trusted choice for tumpeng catering in
+                        Malang.
+                      </p>
+                    </div>
+
+                    <div class="about-rating-badge">
+                      <span class="about-rating-badge__icon" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                          <path
+                            d="M12 3.5L14.65 8.87L20.58 9.73L16.29 13.91L17.3 19.82L12 17.03L6.7 19.82L7.71 13.91L3.42 9.73L9.35 8.87L12 3.5Z"
+                            stroke="#D97706"
+                            stroke-width="1.6"
+                            stroke-linejoin="round"
+                          />
+                        </svg>
+                      </span>
+                      <div class="about-rating-badge__text">
+                        <span class="about-rating-badge__label">Top Rated</span>
+                        <span class="about-rating-badge__sub">4.9/5 stars</span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Right Overlapping Dual Photo Collage -->
+                <div class="about-collage">
+                  <figure class="about-photo about-photo--top">
+                    <img
+                      src="/images/image 14.png"
+                      alt="Mojo Kitchen chef preparing traditional nasi tumpeng in Malang"
+                      class="about-photo__img"
+                    />
+                    <span class="about-photo__frame" aria-hidden="true"></span>
+                  </figure>
+
+                  <figure class="about-photo about-photo--bottom">
+                    <img
+                      src="/images/image 15.png"
+                      alt="Mojo Kitchen catering host serving festive tumpeng platter"
+                      class="about-photo__img"
+                    />
+                    <span class="about-photo__frame" aria-hidden="true"></span>
+                  </figure>
+                </div>
+              </div>
+            </section>
+
+            <!-- Slide 2: Our Heritage & Culinary Craft (revealed via > arrow) -->
+            <section class="about-slide" aria-labelledby="valuesHeading">
+              <div class="about-values-layout">
+                <header class="about-values-header">
+                  <p class="about-values-eyebrow">OUR CRAFT &amp; PROMISE</p>
+                  <h2 class="about-values-title" id="valuesHeading">
+                    Why Families &amp; Companies Trust Mojo Kitchen
+                  </h2>
+                </header>
+
+                <div class="about-values-grid">
+                  <article class="value-card">
+                    <h3 class="value-card__title">Authentic Malang Recipes</h3>
+                    <p class="value-card__desc">
+                      Prepared daily with fresh aromatic spices, heirloom nasi kuning
+                      techniques, and balanced traditional side dishes.
+                    </p>
+                  </article>
+
+                  <article class="value-card">
+                    <h3 class="value-card__title">Handcrafted Presentation</h3>
+                    <p class="value-card__desc">
+                      Every tumpeng cone and catering box is thoughtfully arranged to
+                      serve as the proud centerpiece of your celebration.
+                    </p>
+                  </article>
+
+                  <article class="value-card">
+                    <h3 class="value-card__title">Reliable Event Delivery</h3>
+                    <p class="value-card__desc">
+                      On-time preparation and warm delivery across Malang for
+                      birthdays, syukuran, weddings, and corporate gatherings.
+                    </p>
+                  </article>
+                </div>
+
+                <div class="about-values-actions">
+                  <a href="/customer/menu.html" class="about-cta about-cta--primary">Explore Menu</a>
+                  <a href="/customer/reservation.html" class="about-cta about-cta--secondary">
+                    Reserve an Event
+                  </a>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Right Arrow Control (navigates directly to Customer Reviews) -->
+        <div class="about-arrow-rail">
+          <a
+            href="/customer/reviews.html"
+            class="slide-btn"
+            id="aboutNextBtn"
+            aria-label="Go to Customer Reviews"
+            title="Customer Reviews"
+          >
+            <img
+              src="/images/slide-btn-bg.svg"
+              alt=""
+              class="slide-btn__bg"
+              aria-hidden="true"
+            />
+            <img
+              src="/images/icon-next.svg"
+              alt=""
+              class="slide-btn__icon"
+              aria-hidden="true"
+            />
+          </a>
+        </div>
+      </main>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/about.js"></script>
+  </body>
+</html>

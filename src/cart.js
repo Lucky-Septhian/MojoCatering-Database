@@ -1,0 +1,222 @@
+import {
+  COUPONS,
+  DEFAULT_SAMPLE_CART,
+  calculateTotals,
+  formatRp,
+  loadCart,
+  loadCoupon,
+  saveCart,
+  saveCoupon,
+} from './data/cartStore.js';
+import { initNavbar, syncCartBadge } from './navbar.js';
+
+const cartListEl = document.getElementById('cartList');
+const cartEmptyEl = document.getElementById('cartEmpty');
+const cartSearchInput = document.getElementById('cartSearchInput');
+const restoreSampleBtn = document.getElementById('restoreSampleBtn');
+
+const summaryTotalItemsEl = document.getElementById('summaryTotalItems');
+const summarySubtotalEl = document.getElementById('summarySubtotal');
+const summaryDeliveryEl = document.getElementById('summaryDelivery');
+const summaryTaxEl = document.getElementById('summaryTax');
+const summaryDiscountEl = document.getElementById('summaryDiscount');
+const summaryTotalEl = document.getElementById('summaryTotal');
+const promoForm = document.getElementById('promoForm');
+const promoInput = document.getElementById('promoInput');
+const promoStatus = document.getElementById('promoStatus');
+const checkoutBtn = document.getElementById('checkoutBtn');
+const toastEl = document.getElementById('actionToast');
+
+let cartItems = loadCart({ seedIfEmpty: true });
+let activeCoupon = loadCoupon();
+let searchQuery = '';
+let openNoteMenuId = null;
+let toastTimer = null;
+
+function showToast(message) {
+  if (!toastEl) return;
+  toastEl.textContent = message;
+  toastEl.classList.add('toast--visible');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toastEl.classList.remove('toast--visible');
+  }, 2500);
+}
+
+initNavbar({ onToast: showToast });
+
+function renderSummary() {
+  const { totalItems, subtotal, deliveryFee, tax, discount, total } =
+    calculateTotals(cartItems, activeCoupon);
+
+  if (summaryTotalItemsEl) {
+    summaryTotalItemsEl.textContent = `${totalItems} Item${totalItems === 1 ? '' : 's'}`;
+  }
+  if (summarySubtotalEl) summarySubtotalEl.textContent = formatRp(subtotal);
+  if (summaryDeliveryEl) summaryDeliveryEl.textContent = formatRp(deliveryFee);
+  if (summaryTaxEl) summaryTaxEl.textContent = formatRp(tax);
+  if (summaryDiscountEl) {
+    summaryDiscountEl.textContent = discount > 0 ? `- ${formatRp(discount)}` : '-';
+  }
+  if (summaryTotalEl) summaryTotalEl.textContent = formatRp(total);
+
+  if (checkoutBtn) {
+    checkoutBtn.classList.toggle('btn-checkout--disabled', cartItems.length === 0);
+  }
+
+  if (promoStatus) {
+    promoStatus.textContent = activeCoupon
+      ? `Applied: ${activeCoupon.label}`
+      : 'Try: MOJO10 or TUMPENG50';
+  }
+  if (promoInput && activeCoupon && !promoInput.value) {
+    promoInput.value = activeCoupon.code;
+  }
+
+  syncCartBadge();
+}
+
+function renderCart() {
+  const q = searchQuery.trim().toLowerCase();
+  const visibleItems = cartItems.filter(
+    (item) =>
+      !q ||
+      item.name.toLowerCase().includes(q) ||
+      item.description.toLowerCase().includes(q)
+  );
+
+  if (!cartListEl || !cartEmptyEl) return;
+
+  if (cartItems.length === 0) {
+    cartListEl.innerHTML = '';
+    cartEmptyEl.hidden = false;
+    renderSummary();
+    return;
+  }
+
+  cartEmptyEl.hidden = true;
+
+  if (visibleItems.length === 0) {
+    cartListEl.innerHTML = `<p style="padding:24px;color:#6b7280;text-align:center;">No cart items match "${searchQuery}".</p>`;
+    renderSummary();
+    return;
+  }
+
+  cartListEl.innerHTML = visibleItems
+    .map(
+      (item) => `
+      <article class="cart-item" data-menu-id="${item.menu_id}">
+        <div class="cart-item__main">
+          <img src="${item.image_url}" alt="${item.name}" class="cart-item__thumb" width="72" height="72" />
+          <div class="cart-item__info">
+            <h2 class="cart-item__name">${item.name}</h2>
+            <p class="cart-item__desc">${item.description}</p>
+            ${item.note ? `<p class="cart-item__note-tag">Note: ${item.note}</p>` : ''}
+          </div>
+          <div class="cart-item__right">
+            <span class="cart-item__price">${formatRp(item.price)},-</span>
+            <div class="cart-item__controls">
+              <button type="button" class="icon-action-btn" data-action="remove" data-id="${item.menu_id}" aria-label="Remove ${item.name}" title="Remove item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path d="M3 6h18M8 6V4h8v2m-9 0v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <span class="control-sep" aria-hidden="true"></span>
+              <button type="button" class="icon-action-btn icon-action-btn--note" data-action="toggle-note" data-id="${item.menu_id}" aria-label="Add note for ${item.name}" title="Add note">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 4h16v16H4V4zm4 4h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <div class="qty-control">
+                <button type="button" class="qty-btn" data-action="dec" data-id="${item.menu_id}" aria-label="Decrease quantity">&minus;</button>
+                <span class="qty-value">${item.qty}</span>
+                <button type="button" class="qty-btn" data-action="inc" data-id="${item.menu_id}" aria-label="Increase quantity">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cart-item__note-editor" ${openNoteMenuId === item.menu_id ? '' : 'hidden'}>
+          <input type="text" class="cart-item__note-input" data-note-input="${item.menu_id}" value="${item.note || ''}" placeholder="Add note (e.g. extra sambal, less spicy)..." />
+          <button type="button" class="cart-item__note-save" data-action="save-note" data-id="${item.menu_id}">Save</button>
+        </div>
+      </article>
+    `
+    )
+    .join('');
+
+  renderSummary();
+}
+
+cartListEl?.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-action]');
+  if (!btn) return;
+  const action = btn.getAttribute('data-action');
+  const id = Number(btn.getAttribute('data-id'));
+  const idx = cartItems.findIndex((item) => item.menu_id === id);
+  if (idx === -1) return;
+
+  if (action === 'inc') {
+    cartItems[idx].qty += 1;
+  } else if (action === 'dec') {
+    if (cartItems[idx].qty > 1) {
+      cartItems[idx].qty -= 1;
+    } else {
+      const removed = cartItems[idx].name;
+      cartItems.splice(idx, 1);
+      showToast(`Removed "${removed}" from cart.`);
+    }
+  } else if (action === 'remove') {
+    const removed = cartItems[idx].name;
+    cartItems.splice(idx, 1);
+    showToast(`Removed "${removed}" from cart.`);
+  } else if (action === 'toggle-note') {
+    openNoteMenuId = openNoteMenuId === id ? null : id;
+    renderCart();
+    return;
+  } else if (action === 'save-note') {
+    const input = cartListEl.querySelector(`[data-note-input="${id}"]`);
+    cartItems[idx].note = (input?.value || '').trim();
+    openNoteMenuId = null;
+    showToast('Item note saved.');
+  }
+
+  saveCart(cartItems);
+  renderCart();
+});
+
+cartSearchInput?.addEventListener('input', () => {
+  searchQuery = cartSearchInput.value;
+  renderCart();
+});
+
+promoForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const code = (promoInput?.value || '').trim().toUpperCase();
+  if (!code) {
+    activeCoupon = null;
+    saveCoupon('');
+    renderSummary();
+    showToast('Promo code cleared.');
+    return;
+  }
+
+  const matched = COUPONS[code];
+  if (!matched) {
+    showToast('Invalid promo code. Try MOJO10 or TUMPENG50.');
+    return;
+  }
+
+  activeCoupon = matched;
+  saveCoupon(code);
+  renderSummary();
+  showToast(`Promo code ${code} applied!`);
+});
+
+restoreSampleBtn?.addEventListener('click', () => {
+  cartItems = DEFAULT_SAMPLE_CART.map((item) => ({ ...item }));
+  saveCart(cartItems);
+  renderCart();
+  showToast('Sample catering items loaded.');
+});
+
+renderCart();

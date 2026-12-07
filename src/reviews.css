@@ -1,0 +1,308 @@
+@import './navbar.css';
+
+:root {
+  --color-background: #ffffff;
+  --color-card-bg: #e8eaed;
+  --color-text-primary: #111827;
+  --color-text-secondary: #6b7280;
+  --color-star-gold: #facc15;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --shadow-review-card: 0px 8px 18px 0px rgba(0, 0, 0, 0.12);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.reviews-page-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 1728px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding-top: 36px;
+  padding-bottom: 72px;
+  background-color: var(--color-background);
+  background-image:
+    radial-gradient(circle at 12% 28%, rgba(229, 231, 235, 0.25) 0, transparent 22%),
+    radial-gradient(circle at 86% 52%, rgba(229, 231, 235, 0.25) 0, transparent 24%),
+    radial-gradient(circle at 46% 84%, rgba(229, 231, 235, 0.22) 0, transparent 22%);
+  overflow-x: hidden;
+}
+
+/* ==========================================================================
+   Testimonials Stage Layout (Left < arrow + Centered 3x2 Grid)
+   ========================================================================== */
+.reviews-stage {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 84px;
+  align-items: center;
+  padding: 28px 48px 24px;
+}
+
+.reviews-arrow-rail {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.slide-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  padding: 16px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.slide-btn:hover {
+  transform: scale(1.06);
+}
+
+.slide-btn__bg {
+  position: absolute;
+  top: 0;
+  left: -4px;
+  width: 72px;
+  height: 72px;
+  pointer-events: none;
+}
+
+.slide-btn__icon {
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  display: block;
+  pointer-events: none;
+}
+
+/* Header */
+.reviews-content {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.reviews-header {
+  text-align: center;
+  margin-bottom: 64px;
+}
+
+.reviews-eyebrow {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--color-text-primary);
+  margin-bottom: 10px;
+}
+
+.reviews-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 56px;
+  line-height: 68px;
+  letter-spacing: -0.02em;
+  color: var(--color-black);
+}
+
+.reviews-underline {
+  width: 240px;
+  height: 1.5px;
+  background-color: var(--color-text-primary);
+  margin: 16px auto 0;
+}
+
+/* ==========================================================================
+   3x2 Testimonial Cards Grid (Matches Screenshot)
+   ========================================================================== */
+.reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 72px;
+  row-gap: 76px;
+  padding-top: 24px;
+}
+
+.review-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 50px 26px 24px;
+  background-color: var(--color-card-bg);
+  border-radius: 8px;
+  box-shadow: var(--shadow-review-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.review-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0px 14px 28px rgba(0, 0, 0, 0.14);
+}
+
+.review-card__avatar-wrap {
+  position: absolute;
+  top: -36px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 72px;
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 3px solid var(--color-white);
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.12);
+  background-color: var(--color-white);
+}
+
+.review-card__avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.review-card__name {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--color-text-primary);
+  margin-bottom: 12px;
+}
+
+.review-card__quote-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 176px;
+  margin-bottom: 14px;
+}
+
+.review-card__line {
+  flex: 1;
+  height: 1.5px;
+  background-color: var(--color-white);
+}
+
+.review-card__quote-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background-color: var(--color-white);
+  color: var(--color-black);
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1;
+  padding-top: 8px;
+  flex-shrink: 0;
+}
+
+.review-card__comment {
+  font-family: var(--font-body);
+  font-weight: 400;
+  font-size: 12.5px;
+  line-height: 19px;
+  color: var(--color-text-primary);
+  margin-bottom: 18px;
+  flex: 1;
+}
+
+.review-card__stars {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.review-card__star {
+  color: var(--color-star-gold);
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  right: 28px;
+  bottom: 28px;
+  z-index: 100;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background-color: var(--color-text-primary);
+  color: var(--color-white);
+  font-weight: 500;
+  font-size: 14px;
+  box-shadow: 0px 10px 24px rgba(0, 0, 0, 0.2);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.toast--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 1480px) {
+  .reviews-grid {
+    column-gap: 48px;
+    row-gap: 68px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .reviews-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .reviews-stage {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
+
+  .reviews-spacer-rail {
+    display: none;
+  }
+
+  .reviews-grid {
+    grid-template-columns: 1fr;
+  }
+}

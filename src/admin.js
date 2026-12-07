@@ -1,0 +1,382 @@
+import {
+  COURIERS,
+  DEFAULT_USERS,
+  formatRp,
+  loadAdminMenus,
+  loadAdminOrders,
+  saveAdminMenus,
+  saveAdminOrders,
+} from './data/adminData.js';
+import { getSafeUserName } from './navbar.js';
+
+const adminPage = document.body.getAttribute('data-admin-page') || 'dashboard';
+const toastEl = document.getElementById('actionToast');
+let toastTimer = null;
+
+function showToast(message) {
+  if (!toastEl) return;
+  toastEl.textContent = message;
+  toastEl.classList.add('toast--visible');
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toastEl.classList.remove('toast--visible');
+  }, 2600);
+}
+
+/* Shared Topbar User Dropdown & Notification */
+const adminUserBtn = document.getElementById('adminUserBtn');
+const adminDropdown = document.getElementById('adminDropdown');
+const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+const adminBellBtn = document.getElementById('adminBellBtn');
+const adminUserNameEl = document.getElementById('adminUserName');
+
+const storedAdminName = getSafeUserName('Admin Demo');
+if (adminUserNameEl) adminUserNameEl.textContent = storedAdminName;
+
+adminUserBtn?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (adminDropdown) adminDropdown.hidden = !adminDropdown.hidden;
+});
+
+document.addEventListener('click', (e) => {
+  if (adminDropdown && !adminDropdown.hidden && !adminDropdown.contains(e.target) && !adminUserBtn?.contains(e.target)) {
+    adminDropdown.hidden = true;
+  }
+});
+
+adminBellBtn?.addEventListener('click', () => {
+  showToast('2 orders awaiting payment validation.');
+});
+
+adminLogoutBtn?.addEventListener('click', () => {
+  localStorage.setItem('isLoggedIn', 'false');
+  localStorage.removeItem('userRole');
+  localStorage.removeItem('userName');
+  window.location.href = '/customer/login.html';
+});
+
+/* ==========================================================================
+   PAGE 1: Admin Dashboard Overview
+   ========================================================================== */
+if (adminPage === 'dashboard') {
+  const orders = loadAdminOrders();
+  const tbody = document.getElementById('recentInvoiceBody');
+  const kpiOrders = document.getElementById('kpiOrdersVal');
+  const searchInput = document.getElementById('adminSearchInput');
+
+  if (kpiOrders) kpiOrders.textContent = String(orders.length + 28);
+
+  function renderRecent(query = '') {
+    if (!tbody) return;
+    const q = query.trim().toLowerCase();
+    const filtered = orders.filter(
+      (o) =>
+        !q ||
+        o.order_id.toLowerCase().includes(q) ||
+        o.customer_name.toLowerCase().includes(q) ||
+        o.city.toLowerCase().includes(q)
+    );
+
+    tbody.innerHTML = filtered
+      .map(
+        (o, idx) => `
+        <tr>
+          <td>${idx + 1}.</td>
+          <td>${o.order_id}</td>
+          <td>${o.customer_name}</td>
+          <td>${o.city}</td>
+          <td>${o.order_date}</td>
+          <td>
+            <span class="status-dot-label">
+              <span class="status-dot ${o.payment_status === 'Paid' ? 'status-dot--paid' : 'status-dot--pending'}"></span>
+              <span>${o.payment_status}</span>
+            </span>
+          </td>
+          <td>${formatRp(o.amount)}</td>
+        </tr>
+      `
+      )
+      .join('');
+  }
+
+  searchInput?.addEventListener('input', () => renderRecent(searchInput.value));
+  renderRecent();
+}
+
+/* ==========================================================================
+   PAGE 2: Admin Menu Catalog Management (admin-menu.html)
+   ========================================================================== */
+if (adminPage === 'menu') {
+  let menus = loadAdminMenus();
+  const gridEl = document.getElementById('adminMenuGrid');
+  const searchInput = document.getElementById('adminSearchInput');
+  const addMenuBtn = document.getElementById('openAddMenuBtn');
+  const modalBackdrop = document.getElementById('menuModalBackdrop');
+  const modalTitle = document.getElementById('menuModalTitle');
+  const menuForm = document.getElementById('adminMenuForm');
+  const cancelModalBtn = document.getElementById('cancelMenuModalBtn');
+
+  let editingId = null;
+
+  function renderMenuGrid(query = '') {
+    if (!gridEl) return;
+    const q = query.trim().toLowerCase();
+    const filtered = menus.filter(
+      (m) =>
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        m.category_name.toLowerCase().includes(q)
+    );
+
+    gridEl.innerHTML = filtered
+      .map(
+        (m) => `
+        <article class="admin-menu-card">
+          <img src="${m.image_url}" alt="${m.name}" class="admin-menu-card__img" />
+          <div class="admin-menu-card__body">
+            <span class="admin-menu-card__cat">${m.category_name}</span>
+            <h3 class="admin-menu-card__name">${m.name}</h3>
+            <p class="admin-menu-card__price">${m.price_label}</p>
+            <div class="admin-menu-card__actions">
+              <button type="button" class="btn-admin-outline" data-edit-menu="${m.menu_id}">Edit</button>
+              <button type="button" class="btn-admin-danger" data-delete-menu="${m.menu_id}">Delete</button>
+            </div>
+          </div>
+        </article>
+      `
+      )
+      .join('');
+  }
+
+  function openModal(item = null) {
+    editingId = item ? item.menu_id : null;
+    if (modalTitle) modalTitle.textContent = item ? 'Edit Menu Item' : 'Add New Menu Item';
+    if (menuForm) {
+      menuForm.menuName.value = item?.name || '';
+      menuForm.menuCategory.value = item?.category_name || 'Packages';
+      menuForm.menuPrice.value = item?.price || '';
+      menuForm.menuDesc.value = item?.description || '';
+    }
+    if (modalBackdrop) modalBackdrop.hidden = false;
+  }
+
+  addMenuBtn?.addEventListener('click', () => openModal(null));
+  cancelModalBtn?.addEventListener('click', () => {
+    if (modalBackdrop) modalBackdrop.hidden = true;
+  });
+
+  gridEl?.addEventListener('click', (e) => {
+    const editBtn = e.target.closest('[data-edit-menu]');
+    if (editBtn) {
+      const id = Number(editBtn.getAttribute('data-edit-menu'));
+      const found = menus.find((m) => m.menu_id === id);
+      if (found) openModal(found);
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-delete-menu]');
+    if (delBtn) {
+      const id = Number(delBtn.getAttribute('data-delete-menu'));
+      menus = menus.filter((m) => m.menu_id !== id);
+      saveAdminMenus(menus);
+      renderMenuGrid(searchInput?.value || '');
+      showToast('Menu item deleted.');
+    }
+  });
+
+  menuForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = menuForm.menuName.value.trim();
+    const category_name = menuForm.menuCategory.value;
+    const price = Number(menuForm.menuPrice.value) || 0;
+    const description = menuForm.menuDesc.value.trim();
+
+    if (!name || price <= 0) {
+      showToast('Please enter a valid menu name and price.');
+      return;
+    }
+
+    const price_label = `Rp${price.toLocaleString('id-ID')}`;
+    if (editingId) {
+      menus = menus.map((m) =>
+        m.menu_id === editingId ? { ...m, name, category_name, price, price_label, description } : m
+      );
+      showToast(`Updated "${name}".`);
+    } else {
+      menus.unshift({
+        menu_id: Date.now(),
+        category_id: 1,
+        category_slug: category_name.toLowerCase().replace(/\s+/g, '-'),
+        category_name,
+        name,
+        description: description || 'Freshly prepared Mojo Kitchen catering dish.',
+        price,
+        price_label,
+        image_url: '/images/menu-tumpeng-nusantara-78e0a6.png',
+        is_available: true,
+      });
+      showToast(`Added "${name}" to catalog!`);
+    }
+
+    saveAdminMenus(menus);
+    if (modalBackdrop) modalBackdrop.hidden = true;
+    renderMenuGrid(searchInput?.value || '');
+  });
+
+  searchInput?.addEventListener('input', () => renderMenuGrid(searchInput.value));
+  renderMenuGrid();
+
+  if (new URLSearchParams(window.location.search).get('action') === 'add') {
+    openModal(null);
+  }
+}
+
+/* ==========================================================================
+   PAGE 3: Admin Orders, Payment Validation & Courier Assignment (admin-orders.html)
+   ========================================================================== */
+if (adminPage === 'orders') {
+  let orders = loadAdminOrders();
+  const tbody = document.getElementById('adminOrdersBody');
+  const searchInput = document.getElementById('adminSearchInput');
+  const statusFilter = document.getElementById('orderStatusFilter');
+
+  function renderOrders() {
+    if (!tbody) return;
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const sf = statusFilter?.value || 'All';
+
+    const filtered = orders.filter((o) => {
+      const matchStatus = sf === 'All' || o.payment_status === sf || o.order_status === sf;
+      const matchQ =
+        !q ||
+        o.order_id.toLowerCase().includes(q) ||
+        o.customer_name.toLowerCase().includes(q) ||
+        o.menu_summary.toLowerCase().includes(q);
+      return matchStatus && matchQ;
+    });
+
+    tbody.innerHTML = filtered
+      .map(
+        (o) => `
+        <tr>
+          <td><strong>${o.order_id}</strong></td>
+          <td>${o.customer_name}<br /><span style="font-size:11px;color:#6b7280;">${o.city}</span></td>
+          <td>${o.menu_summary}</td>
+          <td>${formatRp(o.amount)}</td>
+          <td>
+            <select class="table-select" data-pay-order="${o.order_id}">
+              <option value="Pending" ${o.payment_status === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option value="Paid" ${o.payment_status === 'Paid' ? 'selected' : ''}>Paid</option>
+            </select>
+          </td>
+          <td>
+            <select class="table-select" data-status-order="${o.order_id}">
+              ${['Pending', 'Preparing', 'On Delivery', 'Completed']
+                .map((st) => `<option value="${st}" ${o.order_status === st ? 'selected' : ''}>${st}</option>`)
+                .join('')}
+            </select>
+          </td>
+          <td>
+            <select class="table-select" data-courier-order="${o.order_id}">
+              ${COURIERS.map((c) => `<option value="${c}" ${o.courier === c ? 'selected' : ''}>${c}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `
+      )
+      .join('');
+  }
+
+  tbody?.addEventListener('change', (e) => {
+    const payId = e.target.getAttribute('data-pay-order');
+    const stId = e.target.getAttribute('data-status-order');
+    const cId = e.target.getAttribute('data-courier-order');
+
+    if (payId) {
+      orders = orders.map((o) => (o.order_id === payId ? { ...o, payment_status: e.target.value } : o));
+      saveAdminOrders(orders);
+      showToast(`Payment for ${payId} set to ${e.target.value}.`);
+    } else if (stId) {
+      orders = orders.map((o) => (o.order_id === stId ? { ...o, order_status: e.target.value } : o));
+      saveAdminOrders(orders);
+      showToast(`Order ${stId} updated to ${e.target.value}.`);
+    } else if (cId) {
+      orders = orders.map((o) => (o.order_id === cId ? { ...o, courier: e.target.value } : o));
+      saveAdminOrders(orders);
+      showToast(`Courier ${e.target.value} assigned to ${cId}.`);
+    }
+  });
+
+  searchInput?.addEventListener('input', renderOrders);
+  statusFilter?.addEventListener('change', renderOrders);
+  renderOrders();
+}
+
+/* ==========================================================================
+   PAGE 4: Admin Users (admin-users.html)
+   ========================================================================== */
+if (adminPage === 'users') {
+  const tbody = document.getElementById('adminUsersBody');
+  const searchInput = document.getElementById('adminSearchInput');
+
+  function renderUsers(query = '') {
+    if (!tbody) return;
+    const q = query.trim().toLowerCase();
+    const filtered = DEFAULT_USERS.filter(
+      (u) => !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.role.toLowerCase().includes(q)
+    );
+    tbody.innerHTML = filtered
+      .map(
+        (u) => `
+        <tr>
+          <td>#${u.user_id}</td>
+          <td><strong>${u.name}</strong></td>
+          <td>${u.email}</td>
+          <td>${u.role}</td>
+          <td><span class="status-dot-label"><span class="status-dot status-dot--paid"></span>${u.status}</span></td>
+          <td>${u.joined}</td>
+        </tr>
+      `
+      )
+      .join('');
+  }
+
+  searchInput?.addEventListener('input', () => renderUsers(searchInput.value));
+  renderUsers();
+}
+
+/* ==========================================================================
+   PAGE 5: Admin Report & CSV Export (admin-report.html)
+   ========================================================================== */
+if (adminPage === 'report') {
+  const exportBtn = document.getElementById('exportCsvBtn');
+  exportBtn?.addEventListener('click', () => {
+    const orders = loadAdminOrders();
+    const rows = [
+      ['Order ID', 'Customer', 'City', 'Menu', 'Payment', 'Status', 'Courier', 'Amount'],
+      ...orders.map((o) => [o.order_id, o.customer_name, o.city, `"${o.menu_summary}"`, o.payment_status, o.order_status, o.courier, o.amount]),
+    ];
+    const csv = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mojo-kitchen-report.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Sales report exported as CSV.');
+  });
+}
+
+/* ==========================================================================
+   PAGE 6: Admin Settings (admin-settings.html)
+   ========================================================================== */
+if (adminPage === 'settings') {
+  const settingsForm = document.getElementById('adminSettingsForm');
+  settingsForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    showToast('Store settings saved!');
+  });
+}

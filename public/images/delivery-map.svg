@@ -1,0 +1,52 @@
+<svg width="1100" height="760" viewBox="0 0 1100 760" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="mapBg" x1="0" y1="0" x2="0" y2="760" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9CA6AF"/>
+      <stop offset="30%" stop-color="#CFD6DC"/>
+      <stop offset="75%" stop-color="#DCE2E7"/>
+      <stop offset="100%" stop-color="#9EA8B1"/>
+    </linearGradient>
+    <filter id="routeGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#16A34A" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <rect width="1100" height="760" fill="url(#mapBg)"/>
+
+  <!-- Stylized isometric city street grid -->
+  <g stroke="#F1F5F9" stroke-opacity="0.7" stroke-width="2">
+    <path d="M-80 420 L760 110 M-40 470 L840 140 M0 520 L920 175 M60 570 L1020 210 M140 620 L1120 250 M220 675 L1180 300 M320 730 L1220 365 M440 780 L1240 440"/>
+    <path d="M120 120 L1060 520 M40 175 L980 575 M-20 230 L900 630 M-60 295 L820 695 M-80 360 L720 745 M220 95 L1140 470 M340 80 L1180 410 M460 75 L1200 350"/>
+  </g>
+
+  <!-- Park green accents -->
+  <polygon points="480,310 540,288 575,304 515,326" fill="#BBF7D0" fill-opacity="0.65"/>
+  <polygon points="700,470 765,445 815,468 750,494" fill="#BBF7D0" fill-opacity="0.55"/>
+  <polygon points="240,460 295,440 330,458 275,478" fill="#BBF7D0" fill-opacity="0.55"/>
+
+  <!-- Major avenue highlight -->
+  <path d="M120 555 C260 500 410 430 560 365 C700 305 810 255 960 215" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-opacity="0.75"/>
+
+  <!-- Active Neon Green Delivery Route -->
+  <path d="M150 540 C260 510 380 440 530 375 C640 328 790 262 965 215" stroke="#22C55E" stroke-width="10" stroke-linecap="round" filter="url(#routeGlow)"/>
+  <path d="M925 225 C850 210 770 195 695 162" stroke="#22C55E" stroke-width="6" stroke-linecap="round" stroke-opacity="0.8"/>
+
+  <!-- Roundabout marker -->
+  <ellipse cx="555" cy="364" rx="22" ry="11" fill="#22C55E" stroke="#DCFCE7" stroke-width="3"/>
+
+  <!-- Pickup Pin (Bottom-Left) -->
+  <g transform="translate(126, 488)">
+    <ellipse cx="24" cy="54" rx="14" ry="5" fill="#111827" fill-opacity="0.22"/>
+    <path d="M24 2C11.85 2 2 11.85 2 24C2 39 24 54 24 54C24 54 46 39 46 24C46 11.85 36.15 2 24 2Z" fill="#16A34A" stroke="#FFFFFF" stroke-width="3"/>
+    <circle cx="24" cy="23" r="9" fill="#FFFFFF"/>
+    <circle cx="24" cy="23" r="4.5" fill="#16A34A"/>
+  </g>
+
+  <!-- Destination Pin (Top-Right) -->
+  <g transform="translate(942, 162)">
+    <ellipse cx="24" cy="54" rx="14" ry="5" fill="#111827" fill-opacity="0.22"/>
+    <path d="M24 2C11.85 2 2 11.85 2 24C2 39 24 54 24 54C24 54 46 39 46 24C46 11.85 36.15 2 24 2Z" fill="#16A34A" stroke="#FFFFFF" stroke-width="3"/>
+    <circle cx="24" cy="23" r="9" fill="#FFFFFF"/>
+    <circle cx="24" cy="23" r="4.5" fill="#16A34A"/>
+  </g>
+</svg>
