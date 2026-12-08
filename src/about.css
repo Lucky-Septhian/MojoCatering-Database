@@ -47,7 +47,7 @@ body {
   padding-top: 36px;
   padding-bottom: 64px;
   background-color: var(--color-background);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ==========================================================================

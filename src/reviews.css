@@ -46,7 +46,7 @@ body {
     radial-gradient(circle at 12% 28%, rgba(229, 231, 235, 0.25) 0, transparent 22%),
     radial-gradient(circle at 86% 52%, rgba(229, 231, 235, 0.25) 0, transparent 24%),
     radial-gradient(circle at 46% 84%, rgba(229, 231, 235, 0.22) 0, transparent 22%);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ==========================================================================

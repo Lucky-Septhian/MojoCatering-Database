@@ -158,6 +158,9 @@ body {
 
 /* Top Header */
 .admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -179,17 +182,30 @@ body {
   align-items: center;
   gap: 8px;
   width: 280px;
-  height: 36px;
+  height: 38px;
   padding: 0 12px;
   border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  border-radius: 10px;
+  background-color: #f9fafb;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.admin-search:hover {
+  border-color: #d1d5db;
   background-color: var(--color-white);
+}
+
+.admin-search:focus-within {
+  border-color: #111827;
+  background-color: var(--color-white);
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.08);
 }
 
 .admin-search input {
   flex: 1;
   border: none;
   outline: none;
+  background: transparent;
   font-family: var(--font-body);
   font-size: 13px;
   color: var(--color-text-primary);

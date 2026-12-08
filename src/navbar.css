@@ -21,8 +21,9 @@ html {
 }
 
 .navbar-outer {
-  position: relative;
-  z-index: 30;
+  position: sticky;
+  top: 16px;
+  z-index: 100;
   width: 100%;
   padding-inline: 48px;
 }

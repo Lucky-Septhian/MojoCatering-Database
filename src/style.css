@@ -51,7 +51,7 @@ body {
   padding-top: 36px;
   padding-bottom: 32px;
   background-color: var(--color-background);
-  overflow-x: hidden;
+  overflow-x: clip;
   transition: background-color 0.35s ease;
 }
 

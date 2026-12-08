@@ -10,8 +10,11 @@ const addCartButtons = Array.from(document.querySelectorAll('.btn-add-cart'));
 const toastEl = document.getElementById('actionToast');
 
 const TOTAL_SLIDES = 4;
+const AUTOPLAY_INTERVAL_MS = 5000;
 let currentSlide = 0;
 let toastTimer = null;
+let autoplayTimer = null;
+let isCarouselPaused = false;
 
 function showToast(message) {
   if (!toastEl) return;
@@ -26,9 +29,24 @@ function showToast(message) {
 initNavbar({ onToast: showToast });
 
 /* ==========================================================================
-   4-Slide Homepage Carousel
+   4-Slide Homepage Carousel (with Autoplay)
    ========================================================================== */
-function goToSlide(index) {
+function stopAutoplay() {
+  if (autoplayTimer) {
+    window.clearInterval(autoplayTimer);
+    autoplayTimer = null;
+  }
+}
+
+function startAutoplay() {
+  stopAutoplay();
+  if (isCarouselPaused || document.hidden) return;
+  autoplayTimer = window.setInterval(() => {
+    goToSlide(currentSlide + 1);
+  }, AUTOPLAY_INTERVAL_MS);
+}
+
+function goToSlide(index, { resetTimer = false } = {}) {
   currentSlide = ((index % TOTAL_SLIDES) + TOTAL_SLIDES) % TOTAL_SLIDES;
 
   if (track) {
@@ -43,26 +61,48 @@ function goToSlide(index) {
     dot.classList.toggle('carousel-dot--active', isActive);
     dot.setAttribute('aria-selected', String(isActive));
   });
+
+  if (resetTimer) {
+    startAutoplay();
+  }
 }
 
-prevBtn?.addEventListener('click', () => goToSlide(currentSlide - 1));
-nextBtn?.addEventListener('click', () => goToSlide(currentSlide + 1));
+prevBtn?.addEventListener('click', () => goToSlide(currentSlide - 1, { resetTimer: true }));
+nextBtn?.addEventListener('click', () => goToSlide(currentSlide + 1, { resetTimer: true }));
 
 gotoButtons.forEach((el) => {
   el.addEventListener('click', (event) => {
     const target = Number(el.getAttribute('data-goto-slide'));
     if (!Number.isNaN(target)) {
       event.preventDefault();
-      goToSlide(target);
+      goToSlide(target, { resetTimer: true });
     }
   });
 });
 
 window.addEventListener('keydown', (event) => {
   if (event.key === 'ArrowRight') {
-    goToSlide(currentSlide + 1);
+    goToSlide(currentSlide + 1, { resetTimer: true });
   } else if (event.key === 'ArrowLeft') {
-    goToSlide(currentSlide - 1);
+    goToSlide(currentSlide - 1, { resetTimer: true });
+  }
+});
+
+const heroEl = document.getElementById('home');
+heroEl?.addEventListener('mouseenter', () => {
+  isCarouselPaused = true;
+  stopAutoplay();
+});
+heroEl?.addEventListener('mouseleave', () => {
+  isCarouselPaused = false;
+  startAutoplay();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopAutoplay();
+  } else {
+    startAutoplay();
   }
 });
 
@@ -89,4 +129,4 @@ addCartButtons.forEach((btn) => {
   });
 });
 
-goToSlide(0);
+goToSlide(0, { resetTimer: true });
