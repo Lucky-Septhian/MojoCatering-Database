@@ -139,8 +139,13 @@ form?.addEventListener('submit', (event) => {
 
   try {
     localStorage.setItem('mojoPendingCheckout', JSON.stringify(pendingCheckout));
-  } catch {
-    // ignore storage errors
+  } catch (error) {
+    console.warn('Unable to save checkout details locally.', error);
+    if (checkoutErrorEl) {
+      checkoutErrorEl.textContent = 'Unable to save checkout details on this device. Please check available storage and try again.';
+      checkoutErrorEl.hidden = false;
+    }
+    return;
   }
 
   window.location.href = '/customer/payment.html';

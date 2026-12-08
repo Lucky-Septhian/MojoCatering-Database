@@ -91,6 +91,13 @@ export const DEFAULT_COURIER_JOBS = [
 function sanitizeCourierJobs(jobs) {
   return jobs.map((job, index) => {
     const template = DEFAULT_COURIER_JOBS[index % DEFAULT_COURIER_JOBS.length];
+    if (job.db_delivery_id) {
+      return {
+        ...template,
+        ...job,
+        items: Array.isArray(job.items) ? job.items : [],
+      };
+    }
     return {
       ...job,
       order_code: `ORD-DEMO-${String(index + 1).padStart(3, '0')}`,
@@ -106,7 +113,8 @@ function sanitizeCourierJobs(jobs) {
 export function loadCourierJobs() {
   try {
     const raw = JSON.parse(localStorage.getItem(COURIER_JOBS_KEY) || 'null');
-    if (Array.isArray(raw) && raw.length > 0) {
+    if (Array.isArray(raw)) {
+      if (raw.length === 0) return [];
       const demoJobs = sanitizeCourierJobs(raw);
       saveCourierJobs(demoJobs);
       return demoJobs;
@@ -119,5 +127,9 @@ export function loadCourierJobs() {
 }
 
 export function saveCourierJobs(jobs) {
-  localStorage.setItem(COURIER_JOBS_KEY, JSON.stringify(jobs));
+  try {
+    localStorage.setItem(COURIER_JOBS_KEY, JSON.stringify(jobs));
+  } catch (error) {
+    console.warn('Unable to save courier jobs locally.', error);
+  }
 }

@@ -1,5 +1,6 @@
 import { loadCourierJobs, saveCourierJobs } from './data/courierData.js';
 import { getSafeUserName } from './navbar.js';
+import { fetchCourierJobs, updateCourierDelivery } from './data/supabaseStore.js';
 
 const courierPage = document.body.getAttribute('data-courier-page') || 'dashboard';
 const toastEl = document.getElementById('actionToast');
@@ -13,6 +14,16 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => {
     toastEl.classList.remove('toast--visible');
   }, 2600);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
 }
 
 /* Courier Topbar User Dropdown */
@@ -45,6 +56,18 @@ courierLogoutBtn?.addEventListener('click', () => {
 });
 
 let jobs = loadCourierJobs();
+const remoteJobsPromise = fetchCourierJobs();
+
+async function advanceJob(job) {
+  job.status = 'In Progress';
+  saveCourierJobs(jobs);
+  localStorage.setItem('mojoActiveDelivery', JSON.stringify(job));
+  const updated = await updateCourierDelivery(job, {
+    status: 'Out For Delivery',
+    notes: job.delivery_notes || job.notes || '',
+  });
+  if (!updated && job.db_delivery_id) showToast('Delivery update saved locally; Supabase could not be updated.');
+}
 
 /* ==========================================================================
    PAGE 1: Courier Dashboard
@@ -75,12 +98,10 @@ if (courierPage === 'dashboard') {
     if (fill) fill.style.width = `${pct}%`;
   }
 
-  startCurrentBtn?.addEventListener('click', () => {
+  startCurrentBtn?.addEventListener('click', async () => {
     const targetJob = jobs.find((j) => j.status === 'Pending') || jobs[0];
     if (targetJob) {
-      targetJob.status = 'In Progress';
-      saveCourierJobs(jobs);
-      localStorage.setItem('mojoActiveDelivery', JSON.stringify(targetJob));
+      await advanceJob(targetJob);
     }
     window.location.href = '/courier/delivery.html';
   });
@@ -90,6 +111,12 @@ if (courierPage === 'dashboard') {
   });
 
   syncDashboardStats();
+  void remoteJobsPromise.then((remoteJobs) => {
+    if (!remoteJobs) return;
+    jobs = remoteJobs;
+    saveCourierJobs(jobs);
+    syncDashboardStats();
+  });
 }
 
 /* ==========================================================================
@@ -129,23 +156,23 @@ if (courierPage === 'jobs') {
         const badgeClass = isPending ? 'status-badge--pending' : 'status-badge--progress';
         const actionLabel = isPending ? 'Start Delivery' : 'Complete Delivery';
         return `
-        <article class="job-card" data-code="${job.order_code}">
+        <article class="job-card" data-code="${escapeHtml(job.order_code)}">
           <div class="job-card__header">
-            <span class="job-card__code">${job.order_code}</span>
-            <span class="status-badge ${badgeClass}">${job.status}</span>
+            <span class="job-card__code">${escapeHtml(job.order_code)}</span>
+            <span class="status-badge ${badgeClass}">${escapeHtml(job.status)}</span>
           </div>
 
           <div class="job-card__time">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#6B7280" stroke-width="2"/><path d="M12 7v5l3 2" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
-            <span>${job.window}</span>
+            <span>${escapeHtml(job.window)}</span>
           </div>
 
           <div>
             <p class="job-section-label">Customer</p>
-            <p class="job-customer-name">${job.customer_name}</p>
+            <p class="job-customer-name">${escapeHtml(job.customer_name)}</p>
             <p class="job-customer-email">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="#111827" stroke-width="1.8"/><path d="M3 7l9 6 9-6" stroke="#111827" stroke-width="1.8"/></svg>
-              <span>${job.customer_email}</span>
+              <span>${escapeHtml(job.customer_email)}</span>
             </p>
           </div>
 
@@ -153,28 +180,28 @@ if (courierPage === 'jobs') {
             <p class="job-section-label">Delivery Address</p>
             <p class="job-address">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" stroke="#EF4444" stroke-width="2"/><circle cx="12" cy="11" r="2" fill="#EF4444"/></svg>
-              <span>${job.address}</span>
+              <span>${escapeHtml(job.address)}</span>
             </p>
           </div>
 
           <div>
             <p class="job-section-label">Items</p>
             <ul class="job-items-list">
-              ${job.items.map((item) => `<li>${item}</li>`).join('')}
+              ${job.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
             </ul>
           </div>
 
           <div>
             <p class="job-section-label">Special Instructions</p>
-            <div class="job-notes-box">${job.notes}</div>
+            <div class="job-notes-box">${escapeHtml(job.notes)}</div>
           </div>
 
           <div class="job-card__actions">
-            <button type="button" class="btn-courier-green" data-advance="${job.order_code}">
+            <button type="button" class="btn-courier-green" data-advance="${escapeHtml(job.order_code)}">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="#FFFFFF"/></svg>
               <span>${actionLabel}</span>
             </button>
-            <button type="button" class="btn-courier-outline" data-call="${job.customer_name} (${job.customer_phone})">
+            <button type="button" class="btn-courier-outline" data-call="${escapeHtml(job.customer_name)} (${escapeHtml(job.customer_phone)})">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z" stroke="#111827" stroke-width="1.8"/></svg>
               <span>Call Customer</span>
             </button>
@@ -190,6 +217,12 @@ if (courierPage === 'jobs') {
       activeFilter = tab.getAttribute('data-job-filter') || 'All';
       filterTabs.forEach((t) => t.classList.toggle('jobs-tab--active', t === tab));
       renderJobs();
+      void remoteJobsPromise.then((remoteJobs) => {
+        if (!remoteJobs) return;
+        jobs = remoteJobs;
+        saveCourierJobs(jobs);
+        renderJobs();
+      });
     });
   });
 
@@ -198,15 +231,13 @@ if (courierPage === 'jobs') {
     renderJobs();
   });
 
-  jobsListEl?.addEventListener('click', (e) => {
+  jobsListEl?.addEventListener('click', async (e) => {
     const advBtn = e.target.closest('[data-advance]');
     if (advBtn) {
       const code = advBtn.getAttribute('data-advance');
       const target = jobs.find((j) => j.order_code === code);
       if (target) {
-        target.status = 'In Progress';
-        saveCourierJobs(jobs);
-        localStorage.setItem('mojoActiveDelivery', JSON.stringify(target));
+        await advanceJob(target);
         window.location.href = '/courier/delivery.html';
       }
       return;
@@ -226,29 +257,30 @@ if (courierPage === 'jobs') {
    ========================================================================== */
 if (courierPage === 'completed') {
   const completedListEl = document.getElementById('completedList');
-  const completedJobs = jobs.filter((j) => j.status === 'Delivered');
 
-  if (completedListEl) {
+  function renderCompleted() {
+    const completedJobs = jobs.filter((j) => j.status === 'Delivered');
+    if (!completedListEl) return;
     completedListEl.innerHTML = completedJobs
       .map(
         (job) => `
         <article class="job-card">
           <div class="job-card__header">
-            <span class="job-card__code">${job.order_code}</span>
+            <span class="job-card__code">${escapeHtml(job.order_code)}</span>
             <span class="status-badge status-badge--delivered">Delivered</span>
           </div>
           <div class="job-card__time">
-            <span>${job.window}</span>
+            <span>${escapeHtml(job.window)}</span>
           </div>
           <div>
             <p class="job-section-label">Customer</p>
-            <p class="job-customer-name">${job.customer_name}</p>
-            <p class="job-address">${job.address}</p>
+            <p class="job-customer-name">${escapeHtml(job.customer_name)}</p>
+            <p class="job-address">${escapeHtml(job.address)}</p>
           </div>
           <div>
             <p class="job-section-label">Items Delivered</p>
             <ul class="job-items-list">
-              ${job.items.map((item) => `<li>${item}</li>`).join('')}
+              ${job.items.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
             </ul>
           </div>
           <div class="job-notes-box">Completed · Rating ${job.rating}/5 · Earning Rp ${job.earning.toLocaleString('id-ID')}</div>
@@ -257,4 +289,11 @@ if (courierPage === 'completed') {
       )
       .join('');
   }
+  renderCompleted();
+  void remoteJobsPromise.then((remoteJobs) => {
+    if (!remoteJobs) return;
+    jobs = remoteJobs;
+    saveCourierJobs(jobs);
+    renderCompleted();
+  });
 }

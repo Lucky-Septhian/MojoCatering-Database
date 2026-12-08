@@ -8,6 +8,11 @@ import {
   saveAdminOrders,
 } from './data/adminData.js';
 import { getSafeUserName } from './navbar.js';
+import {
+  fetchAdminOrders,
+  fetchSalesReports,
+  updateAdminOrder,
+} from './data/supabaseStore.js';
 
 const adminPage = document.body.getAttribute('data-admin-page') || 'dashboard';
 const toastEl = document.getElementById('actionToast');
@@ -21,6 +26,16 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => {
     toastEl.classList.remove('toast--visible');
   }, 2600);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
 }
 
 /* Shared Topbar User Dropdown & Notification */
@@ -59,7 +74,7 @@ adminLogoutBtn?.addEventListener('click', () => {
    PAGE 1: Admin Dashboard Overview
    ========================================================================== */
 if (adminPage === 'dashboard') {
-  const orders = loadAdminOrders();
+  let orders = loadAdminOrders();
   const tbody = document.getElementById('recentInvoiceBody');
   const kpiOrders = document.getElementById('kpiOrdersVal');
   const searchInput = document.getElementById('adminSearchInput');
@@ -82,10 +97,10 @@ if (adminPage === 'dashboard') {
         (o, idx) => `
         <tr>
           <td>${idx + 1}.</td>
-          <td>${o.order_id}</td>
-          <td>${o.customer_name}</td>
-          <td>${o.city}</td>
-          <td>${o.order_date}</td>
+          <td>${escapeHtml(o.order_id)}</td>
+          <td>${escapeHtml(o.customer_name)}</td>
+          <td>${escapeHtml(o.city)}</td>
+          <td>${escapeHtml(o.order_date)}</td>
           <td>
             <span class="status-dot-label">
               <span class="status-dot ${o.payment_status === 'Paid' ? 'status-dot--paid' : 'status-dot--pending'}"></span>
@@ -101,6 +116,12 @@ if (adminPage === 'dashboard') {
 
   searchInput?.addEventListener('input', () => renderRecent(searchInput.value));
   renderRecent();
+  void fetchAdminOrders().then((savedOrders) => {
+    if (!savedOrders) return;
+    orders = savedOrders;
+    if (kpiOrders) kpiOrders.textContent = String(orders.length);
+    renderRecent(searchInput?.value || '');
+  });
 }
 
 /* ==========================================================================
@@ -259,9 +280,9 @@ if (adminPage === 'orders') {
       .map(
         (o) => `
         <tr>
-          <td><strong>${o.order_id}</strong></td>
-          <td>${o.customer_name}<br /><span style="font-size:11px;color:#6b7280;">${o.city}</span></td>
-          <td>${o.menu_summary}</td>
+          <td><strong>${escapeHtml(o.order_id)}</strong></td>
+          <td>${escapeHtml(o.customer_name)}<br /><span style="font-size:11px;color:#6b7280;">${escapeHtml(o.city)}</span></td>
+          <td>${escapeHtml(o.menu_summary)}</td>
           <td>${formatRp(o.amount)}</td>
           <td>
             <select class="table-select" data-pay-order="${o.order_id}">
@@ -287,7 +308,7 @@ if (adminPage === 'orders') {
       .join('');
   }
 
-  tbody?.addEventListener('change', (e) => {
+  tbody?.addEventListener('change', async (e) => {
     const payId = e.target.getAttribute('data-pay-order');
     const stId = e.target.getAttribute('data-status-order');
     const cId = e.target.getAttribute('data-courier-order');
@@ -295,21 +316,32 @@ if (adminPage === 'orders') {
     if (payId) {
       orders = orders.map((o) => (o.order_id === payId ? { ...o, payment_status: e.target.value } : o));
       saveAdminOrders(orders);
-      showToast(`Payment for ${payId} set to ${e.target.value}.`);
+      const changed = orders.find((o) => o.order_id === payId);
+      const synced = changed ? await updateAdminOrder(changed, 'payment_status', e.target.value) : false;
+      showToast(synced || !changed?.db_order_id ? `Payment for ${payId} set to ${e.target.value}.` : 'Saved locally; Supabase payment policy blocked the update.');
     } else if (stId) {
       orders = orders.map((o) => (o.order_id === stId ? { ...o, order_status: e.target.value } : o));
       saveAdminOrders(orders);
-      showToast(`Order ${stId} updated to ${e.target.value}.`);
+      const changed = orders.find((o) => o.order_id === stId);
+      const synced = changed ? await updateAdminOrder(changed, 'order_status', e.target.value) : false;
+      showToast(synced || !changed?.db_order_id ? `Order ${stId} updated to ${e.target.value}.` : 'Saved locally; Supabase order policy blocked the update.');
     } else if (cId) {
       orders = orders.map((o) => (o.order_id === cId ? { ...o, courier: e.target.value } : o));
       saveAdminOrders(orders);
-      showToast(`Courier ${e.target.value} assigned to ${cId}.`);
+      const changed = orders.find((o) => o.order_id === cId);
+      const synced = changed ? await updateAdminOrder(changed, 'courier', e.target.value) : false;
+      showToast(synced || !changed?.db_order_id ? `Courier ${e.target.value} assigned to ${cId}.` : 'Saved locally; Supabase delivery policy blocked the update.');
     }
   });
 
   searchInput?.addEventListener('input', renderOrders);
   statusFilter?.addEventListener('change', renderOrders);
   renderOrders();
+  void fetchAdminOrders().then((savedOrders) => {
+    if (!savedOrders) return;
+    orders = savedOrders;
+    renderOrders();
+  });
 }
 
 /* ==========================================================================
@@ -350,8 +382,46 @@ if (adminPage === 'users') {
    ========================================================================== */
 if (adminPage === 'report') {
   const exportBtn = document.getElementById('exportCsvBtn');
-  exportBtn?.addEventListener('click', () => {
-    const orders = loadAdminOrders();
+  const reportTableBody = document.querySelector('.panel-card table tbody');
+  const reportKpis = Array.from(document.querySelectorAll('.kpi-card__value'));
+
+  function renderReports(reports) {
+    if (!reports) return;
+    const paidOrders = reports.summary.filter((row) => row.payment_status === 'Paid');
+    const totalRevenue = paidOrders.reduce((sum, row) => sum + Number(row.total_amount || 0), 0);
+    const average = paidOrders.length ? totalRevenue / paidOrders.length : 0;
+    const deliveredCount = reports.summary.filter((row) => row.delivery_status === 'Delivered').length;
+    const fulfillment = reports.summary.length ? (deliveredCount / reports.summary.length) * 100 : 0;
+    const categorySales = new Map();
+    reports.menus.forEach((row) => {
+      categorySales.set(row.category_name, (categorySales.get(row.category_name) || 0) + Number(row.total_pendapatan || 0));
+    });
+    const topCategory = [...categorySales.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+    const compactRupiah = (amount) => `Rp${Math.round(amount).toLocaleString('id-ID')}`;
+
+    if (reportKpis[0]) reportKpis[0].textContent = compactRupiah(totalRevenue);
+    if (reportKpis[1]) reportKpis[1].textContent = compactRupiah(average);
+    if (reportKpis[2]) reportKpis[2].textContent = topCategory;
+    if (reportKpis[3]) reportKpis[3].textContent = `${fulfillment.toFixed(1)}%`;
+    if (reportTableBody) {
+      reportTableBody.innerHTML = reports.menus
+        .slice(0, 5)
+        .map((row) => `
+          <tr>
+            <td><strong>${escapeHtml(row.menu_name)}</strong></td>
+            <td>${escapeHtml(row.category_name)}</td>
+            <td>${Number(row.total_porsi || 0)}</td>
+            <td>${formatRp(Number(row.total_pendapatan || 0))}</td>
+          </tr>
+        `)
+        .join('');
+    }
+  }
+
+  void fetchSalesReports().then(renderReports);
+
+  exportBtn?.addEventListener('click', async () => {
+    const orders = (await fetchAdminOrders()) ?? loadAdminOrders();
     const rows = [
       ['Order ID', 'Customer', 'City', 'Menu', 'Payment', 'Status', 'Courier', 'Amount'],
       ...orders.map((o) => [o.order_id, o.customer_name, o.city, `"${o.menu_summary}"`, o.payment_status, o.order_status, o.courier, o.amount]),

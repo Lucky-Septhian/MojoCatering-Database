@@ -86,11 +86,11 @@ export const DEFAULT_ADMIN_ORDERS = [
 ];
 
 export const DEFAULT_USERS = [
-  { user_id: 1, name: 'Admin Demo', email: 'admin@mojokitchen.test', role: 'Admin', status: 'Active', joined: '2024-01-12' },
-  { user_id: 2, name: 'Raka Wijaya', email: 'kurir01@mojokitchen.test', role: 'Courier', status: 'Active', joined: '2024-03-04' },
+  { user_id: 1, name: 'Admin Demo', email: 'admin@mojokitchen.com', role: 'Admin', status: 'Active', joined: '2024-01-12' },
+  { user_id: 2, name: 'Raka Wijaya', email: 'kurir01@mojokitchen.com', role: 'Courier', status: 'Active', joined: '2024-03-04' },
   { user_id: 3, name: 'Budi Santoso', email: 'budi.santoso@example.com', role: 'Customer', status: 'Active', joined: '2025-02-18' },
   { user_id: 4, name: 'Siti Rahma', email: 'siti.rahma@example.com', role: 'Customer', status: 'Active', joined: '2025-05-09' },
-  { user_id: 5, name: 'Bagus Saputra', email: 'kurir02@mojokitchen.test', role: 'Courier', status: 'Active', joined: '2025-06-21' },
+  { user_id: 5, name: 'Bagus Saputra', email: 'kurir02@mojokitchen.com', role: 'Courier', status: 'Active', joined: '2025-06-21' },
   { user_id: 6, name: 'Dimas Pratama', email: 'dimas.pratama@example.com', role: 'Customer', status: 'Active', joined: '2025-08-14' },
 ];
 
@@ -110,13 +110,15 @@ export function loadAdminOrders() {
   try {
     const raw = JSON.parse(localStorage.getItem(ADMIN_ORDERS_KEY) || 'null');
     if (Array.isArray(raw) && raw.length > 0) {
-      const demoOrders = raw.map((order, index) => ({
-        ...order,
-        order_id: `#ORD-DEMO-${String(index + 1).padStart(3, '0')}`,
-        customer_name: DEMO_CUSTOMER_NAMES[index % DEMO_CUSTOMER_NAMES.length],
-        city: DEMO_CITIES.includes(order.city) ? order.city : DEMO_CITIES[index % DEMO_CITIES.length],
-        courier: COURIERS.includes(order.courier) ? order.courier : COURIERS[(index % (COURIERS.length - 1)) + 1],
-      }));
+      const demoOrders = raw.map((order, index) => order.db_order_id
+        ? order
+        : {
+            ...order,
+            order_id: `#ORD-DEMO-${String(index + 1).padStart(3, '0')}`,
+            customer_name: DEMO_CUSTOMER_NAMES[index % DEMO_CUSTOMER_NAMES.length],
+            city: DEMO_CITIES.includes(order.city) ? order.city : DEMO_CITIES[index % DEMO_CITIES.length],
+            courier: COURIERS.includes(order.courier) ? order.courier : COURIERS[(index % (COURIERS.length - 1)) + 1],
+          });
       saveAdminOrders(demoOrders);
       return demoOrders;
     }
@@ -128,7 +130,11 @@ export function loadAdminOrders() {
 }
 
 export function saveAdminOrders(orders) {
-  localStorage.setItem(ADMIN_ORDERS_KEY, JSON.stringify(orders));
+  try {
+    localStorage.setItem(ADMIN_ORDERS_KEY, JSON.stringify(orders));
+  } catch (error) {
+    console.warn('Unable to save admin orders locally.', error);
+  }
 }
 
 export function loadAdminMenus() {

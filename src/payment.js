@@ -8,6 +8,7 @@ import {
   saveCoupon,
 } from './data/cartStore.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
+import { createOrderBundle } from './data/supabaseStore.js';
 
 const methodCards = Array.from(document.querySelectorAll('[data-method-card]'));
 const methodInputs = Array.from(document.querySelectorAll('input[name="payment_method"]'));
@@ -141,7 +142,7 @@ promoForm?.addEventListener('submit', (event) => {
   showToast(`Promo code ${code} applied!`);
 });
 
-payNowBtn?.addEventListener('click', () => {
+payNowBtn?.addEventListener('click', async () => {
   if (!selectedMethod) {
     if (paymentErrorEl) {
       paymentErrorEl.textContent = 'Please select a payment method first.';
@@ -150,10 +151,42 @@ payNowBtn?.addEventListener('click', () => {
     return;
   }
 
-  const totals = renderSummary();
-  const order_code = `ORD-DEMO-${String(Math.floor(100 + Math.random() * 900))}`;
+  let pendingCheckout;
+  try {
+    pendingCheckout = JSON.parse(localStorage.getItem('mojoPendingCheckout') || 'null');
+  } catch (error) {
+    console.warn('Unable to read checkout details.', error);
+  }
+  if (!pendingCheckout?.address) {
+    if (paymentErrorEl) {
+      paymentErrorEl.textContent = 'Please complete your delivery details at checkout before placing the order.';
+      paymentErrorEl.hidden = false;
+    }
+    return;
+  }
 
+  const totals = renderSummary();
+  const order_code = `ORD-DEMO-${Date.now()}`;
+
+  payNowBtn.disabled = true;
+  const result = await createOrderBundle({
+    orderCode: order_code,
+    checkout: pendingCheckout,
+    paymentMethod: selectedMethod,
+    items: cartItems,
+    totals,
+    couponCode: activeCoupon?.code || null,
+  });
+  if (!result.saved) {
+    if (paymentErrorEl) {
+      paymentErrorEl.textContent = 'Unable to save this order. Please check available storage and try again.';
+      paymentErrorEl.hidden = false;
+    }
+    payNowBtn.disabled = false;
+    return;
+  }
   const pendingPayment = {
+    ...result.data,
     order_code,
     payment_method: selectedMethod,
     coupon_code: activeCoupon?.code || null,
@@ -161,11 +194,16 @@ payNowBtn?.addEventListener('click', () => {
     items: cartItems,
     created_at: new Date().toISOString(),
   };
-
   try {
     localStorage.setItem('mojoActivePayment', JSON.stringify(pendingPayment));
-  } catch {
-    // ignore storage errors
+  } catch (error) {
+    console.warn('Unable to save active payment locally.', error);
+    if (paymentErrorEl) {
+      paymentErrorEl.textContent = 'The order was saved, but payment details could not be stored on this device.';
+      paymentErrorEl.hidden = false;
+    }
+    payNowBtn.disabled = false;
+    return;
   }
 
   if (selectedMethod === 'QRIS') {
@@ -179,39 +217,10 @@ payNowBtn?.addEventListener('click', () => {
   }
 
   // Cash on Delivery: finalize immediately with confirmation modal
-  const completedOrder = {
-    order_code,
-    coupon_code: activeCoupon?.code || null,
-    items: cartItems.map((item) => ({
-      menu_id: item.menu_id,
-      name: item.name,
-      unit_price: item.price,
-      quantity: item.qty,
-      note: item.note || '',
-    })),
-    payment: {
-      method: 'COD',
-      subtotal: totals.subtotal,
-      delivery_fee: totals.deliveryFee,
-      tax: totals.tax,
-      discount: totals.discount,
-      total_amount: totals.total,
-      status: 'UNPAID_COD',
-    },
-    created_at: new Date().toISOString(),
-  };
-
-  try {
-    const orders = JSON.parse(localStorage.getItem('mojoOrders') || '[]');
-    orders.push(completedOrder);
-    localStorage.setItem('mojoOrders', JSON.stringify(orders));
-  } catch {
-    // ignore storage errors
-  }
-
   saveCart([]);
   saveCoupon('');
   syncCartBadge();
+  if (result.source === 'local') showToast('Order saved on this device. Sign in to sync it with Supabase.');
   window.location.href = '/customer/order-success.html';
 });
 

@@ -215,8 +215,8 @@ INSERT INTO users (user_id, user_name, email, phone, password_hash, user_role, r
 (1, 'Budi Santoso',  'budi.santoso@example.com',  '0812-0000-0001', 'hashed_pw_demo_1', 'Customer', 'Active', '2026-09-01 08:00:00', '2026-09-01 08:00:00'),
 (2, 'Siti Rahma',    'siti.rahma@example.com',    '0812-0000-0002', 'hashed_pw_demo_2', 'Customer', 'Active', '2026-09-01 08:05:00', '2026-09-01 08:05:00'),
 (3, 'Dimas Pratama', 'dimas.pratama@example.com', '0812-0000-0003', 'hashed_pw_demo_3', 'Customer', 'Active', '2026-09-01 08:10:00', '2026-09-01 08:10:00'),
-(4, 'Raka Wijaya',   'kurir01@mojokitchen.test',  '0812-0000-0004', 'hashed_pw_demo_4', 'Courier',  'Active', '2026-09-01 08:15:00', '2026-09-01 08:15:00'),
-(5, 'Admin Demo',    'admin@mojokitchen.test',    '0812-0000-0005', 'hashed_pw_demo_5', 'Admin',    'Active', '2026-09-01 08:20:00', '2026-09-01 08:20:00');
+(4, 'Raka Wijaya',   'kurir01@mojokitchen.com',  '0812-0000-0004', 'hashed_pw_demo_4', 'Courier',  'Active', '2026-09-01 08:15:00', '2026-09-01 08:15:00'),
+(5, 'Admin Demo',    'admin@mojokitchen.com',    '0812-0000-0005', 'hashed_pw_demo_5', 'Admin',    'Active', '2026-09-01 08:20:00', '2026-09-01 08:20:00');
 
 -- category (4 kategori persis sesuai UI Menu & Admin Menu)
 INSERT INTO category (category_id, category_name, description, record_status, created_at, updated_at) VALUES

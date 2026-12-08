@@ -1,4 +1,5 @@
 import { initNavbar } from './navbar.js';
+import { saveReservation } from './data/supabaseStore.js';
 
 /* Form & Summary DOM Elements */
 const form = document.getElementById('reservationForm');
@@ -118,14 +119,14 @@ packageRadios.forEach((radio) => {
 });
 
 /* Form Submission (PostgreSQL-ready reservation payload) */
-form?.addEventListener('submit', (event) => {
+form?.addEventListener('submit', async (event) => {
   event.preventDefault();
 
   const event_date = eventDateInput?.value || '';
   const event_time = eventTimeInput?.value || '';
   const guest_count = Number(guestCountInput?.value) || 0;
   const occasion = occasionSelect?.value || '';
-  const special_requests = (specialRequestsInput?.value || '').trim();
+  const special_notes = (specialRequestsInput?.value || '').trim();
   const { subtotal, tax, total, pkg } = updateSummary();
 
   if (!event_date || !event_time || guest_count < 1 || !occasion) {
@@ -144,43 +145,71 @@ form?.addEventListener('submit', (event) => {
     return;
   }
 
-  const booking_ref = `RES-DEMO-${Math.floor(100 + Math.random() * 900)}`;
+  const reservation_code = `RES-DEMO-${Date.now()}`;
+  const menuIds = {
+    'Tumpeng Nusantara Packages': 1,
+    'Mini Tumpeng Personal': 3,
+    'Nasi Kuning Box': 4,
+  };
   const reservationPayload = {
-    booking_ref,
+    reservation_code,
+    menu_id: menuIds[pkg.name],
     event_date,
     event_time,
     guest_count,
     occasion,
-    package_id: pkg.package_id,
     package_name: pkg.name,
-    special_requests,
+    special_notes,
     subtotal,
-    tax,
+    tax_amount: tax,
     total_amount: total,
-    status: 'PENDING',
     created_at: new Date().toISOString(),
   };
 
-  try {
-    const existing = JSON.parse(localStorage.getItem('mojoReservations') || '[]');
-    existing.push(reservationPayload);
-    localStorage.setItem('mojoReservations', JSON.stringify(existing));
-  } catch {
-    // ignore storage quota errors
+  if (!reservationPayload.menu_id) {
+    if (errorEl) {
+      errorEl.textContent = 'The selected package is not available for booking. Please choose another package.';
+      errorEl.hidden = false;
+    }
+    return;
   }
 
-  if (confirmModalRef) confirmModalRef.textContent = `Booking ID: #${booking_ref}`;
+  const submitButton = form.querySelector('button[type="submit"]');
+  if (submitButton) submitButton.disabled = true;
+  const result = await saveReservation(reservationPayload);
+  if (!result.saved) {
+    if (errorEl) {
+      errorEl.textContent = 'Unable to save this reservation. Please check your browser storage and try again.';
+      errorEl.hidden = false;
+    }
+    if (submitButton) submitButton.disabled = false;
+    return;
+  }
+
+  if (confirmModalRef) confirmModalRef.textContent = `Booking ID: #${reservation_code}`;
   if (confirmModalSummary) {
     confirmModalSummary.innerHTML = `
       <div><strong>Date &amp; Time:</strong> ${formatDisplayDate(event_date)} at ${event_time}</div>
-      <div><strong>Guests:</strong> ${guest_count} guest${guest_count > 1 ? 's' : ''} (${occasion})</div>
-      <div><strong>Package:</strong> ${pkg.name}</div>
-      ${special_requests ? `<div><strong>Notes:</strong> ${special_requests}</div>` : ''}
+      <div><strong>Guests:</strong> ${guest_count} guest${guest_count > 1 ? 's' : ''} (${escapeHtml(occasion)})</div>
+      <div><strong>Package:</strong> ${escapeHtml(pkg.name)}</div>
+      ${special_notes ? `<div><strong>Notes:</strong> ${escapeHtml(special_notes)}</div>` : ''}
       <div style="margin-top:8px;font-weight:700;color:#16a34a;">Total: ${formatRupiah(total)}</div>
     `;
   }
   if (confirmModalBackdrop) confirmModalBackdrop.hidden = false;
+  if (result.source === 'local') showToast('Reservation saved on this device. Sign in to sync it with Supabase.');
+  if (submitButton) submitButton.disabled = false;
 });
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
 
 confirmModalBackdrop?.addEventListener('click', (e) => {
   if (e.target === confirmModalBackdrop) {

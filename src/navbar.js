@@ -1,6 +1,8 @@
+import { supabase } from './lib/supabase.js';
+
 /**
  * Shared Navigation Bar controller (Guest / Logged-in state, Profile dropdown,
- * Logout, and Cart badge synced via localStorage across all pages).
+ * Logout, and Cart badge synced via localStorage across all pages.
  */
 
 export function getCartCount() {
@@ -15,6 +17,7 @@ export function getCartCount() {
 export function syncCartBadge() {
   const badge = document.getElementById('navCartBadge');
   if (!badge) return;
+
   const total = getCartCount();
   badge.textContent = String(total);
   badge.hidden = total === 0;
@@ -55,7 +58,6 @@ export function initNavbar({ onToast, onCartClick } = {}) {
   function syncAuthNavbar() {
     const isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
     const storedName = getSafeUserName('Budi Santoso');
-
     if (guestNavActions) guestNavActions.hidden = isLoggedIn;
     if (userNavActions) userNavActions.hidden = !isLoggedIn;
     if (navbarUserName) navbarUserName.textContent = storedName;
@@ -92,12 +94,26 @@ export function initNavbar({ onToast, onCartClick } = {}) {
     }
   });
 
-  logoutBtn?.addEventListener('click', () => {
-    localStorage.setItem('isLoggedIn', 'false');
-    localStorage.removeItem('userName');
-    closeDropdown();
-    syncAuthNavbar();
-    onToast?.('You have been logged out.');
+  logoutBtn?.addEventListener('click', async () => {
+    try {
+      if (supabase) {
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+          onToast?.(`Unable to log out: ${error.message}`);
+          return;
+        }
+      }
+
+      localStorage.setItem('isLoggedIn', 'false');
+      localStorage.removeItem('userName');
+      localStorage.removeItem('userRole');
+      closeDropdown();
+      syncAuthNavbar();
+      onToast?.('You have been logged out.');
+    } catch (error) {
+      console.error(error);
+      onToast?.(error instanceof Error ? error.message : 'Unable to log out.');
+    }
   });
 
   navCartBtn?.addEventListener('click', () => {

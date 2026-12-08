@@ -1,4 +1,4 @@
-import { categories, menus } from './data/menuData.js';
+import { fetchMenuCatalog } from './data/menuApi.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
 
 /* DOM Elements */
@@ -15,6 +15,7 @@ const sortLabel = document.getElementById('sortLabel');
 const sortMenu = document.getElementById('sortMenu');
 const resetAllBtn = document.getElementById('resetAllBtn');
 const toastEl = document.getElementById('actionToast');
+const menuEmptyMessage = menuEmpty?.querySelector('p');
 
 /* Detail Modal Elements */
 const modalBackdrop = document.getElementById('detailModalBackdrop');
@@ -29,9 +30,8 @@ const modalOrderBtn = document.getElementById('detailModalOrderBtn');
 /* State */
 const urlParams = new URLSearchParams(window.location.search);
 let selectedCategory = urlParams.get('category') || 'all';
-if (selectedCategory !== 'all' && !categories.some((c) => c.slug === selectedCategory)) {
-  selectedCategory = 'all';
-}
+let categories = [];
+let menus = [];
 let selectedSort = 'default';
 let searchQuery = '';
 let activeModalItem = null;
@@ -59,6 +59,11 @@ function getCart() {
 }
 
 function addToCart(item) {
+  if (item.price === null) {
+    showToast('Contact us to confirm the price for this menu.');
+    return;
+  }
+
   const cart = getCart();
   const existing = cart.find((entry) => entry.menu_id === item.menu_id);
   if (existing) {
@@ -130,26 +135,43 @@ function renderMenus() {
   menuEmpty.hidden = true;
   menuGrid.innerHTML = filtered
     .map(
-      (item) => `
+      (item) => {
+        const orderButton =
+          item.price === null
+            ? '<button type="button" class="btn-order-now" disabled>Contact for Pricing</button>'
+            : `<button type="button" class="btn-order-now" data-order-id="${item.menu_id}">Order Now</button>`;
+        return `
       <article class="menu-card" data-menu-id="${item.menu_id}">
-        <button type="button" class="menu-card__image-btn" data-detail-id="${item.menu_id}" aria-label="View details for ${item.name}">
-          <img src="${item.image_url}" alt="${item.name}" class="menu-card__img" loading="lazy" />
+        <button type="button" class="menu-card__image-btn" data-detail-id="${item.menu_id}" aria-label="View details for ${escapeHtml(item.name)}">
+          <img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name)}" class="menu-card__img" loading="lazy" />
         </button>
         <div class="menu-card__info">
-          <h2 class="menu-card__title" data-detail-id="${item.menu_id}">${item.name}</h2>
+          <h2 class="menu-card__title" data-detail-id="${item.menu_id}">${escapeHtml(item.name)}</h2>
           <hr class="menu-card__divider" />
-          <p class="menu-card__desc">${item.description}</p>
+          <p class="menu-card__desc">${escapeHtml(item.description)}</p>
         </div>
         <div class="menu-card__footer">
-          <span class="menu-card__price">${item.price_label}</span>
-          <button type="button" class="btn-order-now" data-order-id="${item.menu_id}">
-            Order Now
-          </button>
+          <span class="menu-card__price">${escapeHtml(item.price_label)}</span>
+          ${orderButton}
         </div>
       </article>
-    `
+    `;
+      }
     )
     .join('');
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => {
+    const entities = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return entities[character];
+  });
 }
 
 /* Detail Modal */
@@ -163,12 +185,20 @@ function openDetailModal(item) {
   if (modalTitle) modalTitle.textContent = item.name;
   if (modalDesc) modalDesc.textContent = item.description;
   if (modalPrice) modalPrice.textContent = item.price_label;
+  if (modalOrderBtn) {
+    modalOrderBtn.disabled = item.price === null;
+    modalOrderBtn.textContent = item.price === null ? 'Contact for Pricing' : 'Order Now';
+  }
   if (modalBackdrop) modalBackdrop.hidden = false;
 }
 
 function closeDetailModal() {
   if (modalBackdrop) modalBackdrop.hidden = true;
   activeModalItem = null;
+  if (modalOrderBtn) {
+    modalOrderBtn.disabled = false;
+    modalOrderBtn.textContent = 'Order Now';
+  }
 }
 
 menuGrid?.addEventListener('click', (event) => {
@@ -287,4 +317,35 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-renderMenus();
+async function loadMenuCatalog() {
+  if (menuGrid) menuGrid.innerHTML = '';
+  if (menuEmpty) menuEmpty.hidden = false;
+  if (menuEmptyMessage) menuEmptyMessage.textContent = 'Loading menu...';
+  if (resetAllBtn) resetAllBtn.hidden = true;
+
+  try {
+    const catalog = await fetchMenuCatalog();
+    categories = catalog.categories;
+    menus = catalog.menus;
+
+    if (selectedCategory !== 'all' && !categories.some((category) => category.slug === selectedCategory)) {
+      selectedCategory = 'all';
+    }
+
+    if (menuEmptyMessage) {
+      menuEmptyMessage.textContent = 'No dishes matched your search. Try another keyword or reset filters.';
+    }
+    if (resetAllBtn) resetAllBtn.hidden = false;
+    renderMenus();
+  } catch (error) {
+    console.error('Unable to load menu catalog from Supabase:', error);
+    if (menuGrid) menuGrid.innerHTML = '';
+    if (menuEmpty) menuEmpty.hidden = false;
+    if (menuEmptyMessage) {
+      menuEmptyMessage.textContent = 'Unable to load the menu right now. Please try again later.';
+    }
+    if (resetAllBtn) resetAllBtn.hidden = true;
+  }
+}
+
+void loadMenuCatalog();

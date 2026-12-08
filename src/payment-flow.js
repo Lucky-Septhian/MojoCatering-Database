@@ -6,6 +6,7 @@ import {
   saveCart,
   saveCoupon,
 } from './data/cartStore.js';
+import { updatePaymentRecord } from './data/supabaseStore.js';
 
 const flowPage = document.body.getAttribute('data-flow-page') || '';
 const toastEl = document.getElementById('actionToast');
@@ -65,6 +66,9 @@ function startCountdown(elementId, initialSeconds = 14 * 60 + 59) {
 }
 
 const activePayment = getActivePayment();
+if (activePayment.storage === 'local') {
+  showToast('Order saved on this device only. Sign in to sync with Supabase.');
+}
 
 /* ==========================================================================
    QRIS Payment Page
@@ -79,7 +83,8 @@ if (flowPage === 'qris') {
 
   startCountdown('countdownTimer');
 
-  checkStatusBtn?.addEventListener('click', () => {
+  checkStatusBtn?.addEventListener('click', async () => {
+    await updatePaymentRecord(activePayment, { payment_status: 'Pending' });
     saveCart([]);
     saveCoupon('');
     window.location.href = '/customer/approval-qris.html';
@@ -164,22 +169,18 @@ if (flowPage === 'bank') {
     handleFile(fileInput.files?.[0]);
   });
 
-  confirmUploadBtn?.addEventListener('click', () => {
+  confirmUploadBtn?.addEventListener('click', async () => {
     if (!selectedFile) {
       showToast('Please upload your transfer receipt first.');
       return;
     }
-    try {
-      const updated = {
-        ...activePayment,
-        payment_method: 'BANK_TRANSFER',
-        receipt_filename: selectedFile.name,
-        uploaded_at: new Date().toISOString(),
-      };
-      localStorage.setItem('mojoActivePayment', JSON.stringify(updated));
-    } catch {
-      // ignore storage errors
-    }
+    await updatePaymentRecord(activePayment, {
+      payment_method: 'BANK_TRANSFER',
+      proof_image: selectedFile.name,
+      receipt_filename: selectedFile.name,
+      uploaded_at: new Date().toISOString(),
+      payment_status: 'Pending',
+    });
     saveCart([]);
     saveCoupon('');
     window.location.href = '/customer/approval-bank.html';

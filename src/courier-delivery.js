@@ -1,4 +1,5 @@
 import { loadCourierJobs, saveCourierJobs } from './data/courierData.js';
+import { updateCourierDelivery } from './data/supabaseStore.js';
 
 const deliveryPage = document.body.getAttribute('data-delivery-page') || 'start';
 const toastEl = document.getElementById('actionToast');
@@ -135,7 +136,7 @@ if (deliveryPage === 'confirm') {
   dropzone?.addEventListener('click', () => fileInput?.click());
   fileInput?.addEventListener('change', () => handlePhoto(fileInput.files?.[0]));
 
-  completeBtn?.addEventListener('click', () => {
+  completeBtn?.addEventListener('click', async () => {
     if (!uploadedPhoto) {
       showToast('Please upload a Proof of Delivery photo first.');
       return;
@@ -144,8 +145,22 @@ if (deliveryPage === 'confirm') {
     const jobs = loadCourierJobs();
     const matched = jobs.find((j) => j.order_code === activeDelivery.order_code);
     if (matched) {
+      const saved = await updateCourierDelivery(matched, {
+        status: 'Delivered',
+        proofImage: uploadedPhoto.name,
+        notes: matched.delivery_notes || matched.notes || '',
+      });
       matched.status = 'Delivered';
+      matched.delivery_status = 'Delivered';
+      matched.delivered_at = new Date().toISOString();
+      matched.proof_image = uploadedPhoto.name;
       saveCourierJobs(jobs);
+      try {
+        localStorage.setItem('mojoActiveDelivery', JSON.stringify(matched));
+      } catch (error) {
+        console.warn('Unable to save active delivery locally.', error);
+      }
+      if (!saved && matched.db_delivery_id) showToast('Completion saved locally; Supabase could not be updated.');
     }
 
     showToast(`Order #${activeDelivery.order_code} completed!`);

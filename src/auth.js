@@ -1,3 +1,5 @@
+import { supabase } from './lib/supabase.js';
+
 const feedbackEl = document.getElementById('authFeedback');
 
 function showFeedback(message, type = 'success') {
@@ -6,88 +8,131 @@ function showFeedback(message, type = 'success') {
   feedbackEl.className = `auth-feedback auth-feedback--${type}`;
 }
 
+function getErrorMessage(error) {
+  if (error instanceof Error) return error.message;
+  return 'An unexpected error occurred. Please try again.';
+}
+
 const registerForm = document.getElementById('registerForm');
 registerForm?.addEventListener('submit', (event) => {
   event.preventDefault();
-  const fullName = registerForm.fullName.value.trim();
-  const email = registerForm.email.value.trim();
-  const password = registerForm.password.value;
-  const confirmPassword = registerForm.confirmPassword.value;
-  const agreeTerms = registerForm.agreeTerms.checked;
+  void (async () => {
+    const submitButton = registerForm.querySelector('button[type="submit"]');
+    const fullName = registerForm.fullName.value.trim();
+    const email = registerForm.email.value.trim();
+    const password = registerForm.password.value;
+    const confirmPassword = registerForm.confirmPassword.value;
+    const agreeTerms = registerForm.agreeTerms.checked;
 
-  if (!fullName || !email || !password || !confirmPassword) {
-    showFeedback('Please complete all required fields.', 'error');
-    return;
-  }
-  if (password !== confirmPassword) {
-    showFeedback('Passwords do not match.', 'error');
-    return;
-  }
-  if (!agreeTerms) {
-    showFeedback('Please agree to the Terms of Service and Privacy Policy.', 'error');
-    return;
-  }
+    if (!fullName || !email || !password || !confirmPassword) {
+      showFeedback('Please complete all required fields.', 'error');
+      return;
+    }
+    if (!supabase) {
+      showFeedback('Account service is unavailable. Please try again later.', 'error');
+      return;
+    }
+    if (password !== confirmPassword) {
+      showFeedback('Passwords do not match.', 'error');
+      return;
+    }
+    if (!agreeTerms) {
+      showFeedback('Please agree to the Terms of Service and Privacy Policy.', 'error');
+      return;
+    }
 
-  localStorage.setItem('isLoggedIn', 'true');
-  localStorage.setItem('userName', fullName);
-  try {
-    const prevProfile = JSON.parse(localStorage.getItem('mojoProfile') || '{}');
-    localStorage.setItem(
-      'mojoProfile',
-      JSON.stringify({
-        phone: '0812-0000-0001',
-        ...prevProfile,
-        full_name: fullName,
+    submitButton.disabled = true;
+    try {
+      const { error } = await supabase.auth.signUp({
         email,
-      })
-    );
-  } catch {
-    // ignore
-  }
-  window.location.href = '/customer/index.html';
+        password,
+        options: {
+          data: { full_name: fullName },
+          emailRedirectTo: new URL('/customer/login.html', window.location.origin).toString(),
+        },
+      });
+
+      if (error) {
+        showFeedback(error.message, 'error');
+        return;
+      }
+
+      showFeedback(`Registration started. Check ${email} to confirm your account.`);
+    } catch (error) {
+      console.error(error);
+      showFeedback(getErrorMessage(error), 'error');
+    } finally {
+      submitButton.disabled = false;
+    }
+  })();
 });
 
 const loginForm = document.getElementById('loginForm');
 loginForm?.addEventListener('submit', (event) => {
   event.preventDefault();
-  const name = loginForm.name.value.trim();
-  const email = loginForm.email.value.trim();
-  const password = loginForm.password.value;
+  void (async () => {
+    const submitButton = loginForm.querySelector('button[type="submit"]');
+    const email = loginForm.email.value.trim();
+    const password = loginForm.password.value;
 
-  if (!name || !email || !password) {
-    showFeedback('Please enter your name, email, and password.', 'error');
-    return;
-  }
+    if (!email || !password) {
+      showFeedback('Please enter your email and password.', 'error');
+      return;
+    }
+    if (!supabase) {
+      showFeedback('Account service is unavailable. Please try again later.', 'error');
+      return;
+    }
 
-  localStorage.setItem('isLoggedIn', 'true');
-  localStorage.setItem('userName', name);
-  try {
-    const prevProfile = JSON.parse(localStorage.getItem('mojoProfile') || '{}');
-    localStorage.setItem(
-      'mojoProfile',
-      JSON.stringify({
-        phone: '0812-0000-0001',
-        ...prevProfile,
-        full_name: name,
-        email,
-      })
-    );
-  } catch {
-    // ignore
-  }
-  const lowerEmail = email.toLowerCase();
-  if (lowerEmail.includes('admin')) {
-    localStorage.setItem('userRole', 'admin');
-    window.location.href = '/admin/dashboard.html';
-    return;
-  }
-  if (lowerEmail.includes('courier') || lowerEmail.includes('kurir')) {
-    localStorage.setItem('userRole', 'courier');
-    window.location.href = '/courier/dashboard.html';
-    return;
-  }
-  localStorage.setItem('userRole', 'customer');
-  window.location.href = '/customer/index.html';
+    submitButton.disabled = true;
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        showFeedback(error.message, 'error');
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from('users')
+        .select('user_name, user_role')
+        .eq('auth_user_id', data.user.id)
+        .maybeSingle();
+
+      if (profileError) {
+        await supabase.auth.signOut();
+        showFeedback(profileError.message, 'error');
+        return;
+      }
+      if (!profile) {
+        await supabase.auth.signOut();
+        showFeedback('Your account profile was not found. Please contact support.', 'error');
+        return;
+      }
+
+      const role = profile.user_role.toLowerCase();
+      const destinations = {
+        customer: '/customer/index.html',
+        courier: '/courier/dashboard.html',
+        admin: '/admin/dashboard.html',
+      };
+      const destination = destinations[role];
+      if (!destination) {
+        await supabase.auth.signOut();
+        showFeedback('Your account has an unsupported role. Please contact support.', 'error');
+        return;
+      }
+
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('userName', profile.user_name);
+      localStorage.setItem('userRole', role);
+      window.location.href = destination;
+    } catch (error) {
+      console.error(error);
+      showFeedback(getErrorMessage(error), 'error');
+    } finally {
+      submitButton.disabled = false;
+    }
+  })();
 });
 
 const forgotForm = document.getElementById('forgotForm');

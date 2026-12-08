@@ -1,5 +1,6 @@
 import { formatRp } from './data/cartStore.js';
 import { initNavbar } from './navbar.js';
+import { fetchOrderByNumber } from './data/supabaseStore.js';
 
 const orderPage = document.body.getAttribute('data-order-page') || '';
 const toastEl = document.getElementById('actionToast');
@@ -29,7 +30,7 @@ function getLatestOrder() {
   };
 }
 
-const order = getLatestOrder();
+let order = getLatestOrder();
 
 /* ==========================================================================
    Order Success Page
@@ -42,14 +43,23 @@ if (orderPage === 'success') {
     successOrderId.textContent = `#${order.order_code}`;
   }
 
+  void fetchOrderByNumber(order.order_code).then((savedOrder) => {
+    if (!savedOrder) return;
+    order = { ...order, ...savedOrder, totals: { ...order.totals, total: savedOrder.total_amount } };
+  });
+
   downloadReceiptBtn?.addEventListener('click', () => {
     const receiptText = [
       'MOJO KITCHEN CATERING — PAYMENT RECEIPT',
       '=======================================',
       `Order ID       : #${order.order_code}`,
-      `Payment Method : ${order.payment_method || 'QRIS'}`,
+      `Payment Method : ${
+        { BANK_TRANSFER: 'Bank Transfer', QRIS: 'QRIS', COD: 'Cash on Delivery' }[order.payment_method] ||
+        order.payment_method ||
+        'QRIS'
+      }`,
       `Total Paid     : ${formatRp(order.totals?.total || 913000)}`,
-      `Status         : PAID / BOOKED`,
+      `Status         : ${order.payment_status === 'Paid' ? 'PAID / BOOKED' : order.order_status || 'Pending'}`,
       '=======================================',
       'Thank you for ordering with Mojo Kitchen Malang!',
     ].join('\n');
@@ -80,6 +90,9 @@ if (orderPage === 'tracking') {
   if (trackingOrderId) {
     trackingOrderId.textContent = `Order #${order.order_code}`;
   }
+  void fetchOrderByNumber(order.order_code).then((savedOrder) => {
+    if (savedOrder && trackingOrderId) trackingOrderId.textContent = `Order #${savedOrder.order_code} · ${savedOrder.order_status}`;
+  });
 
   contactCourierBtn?.addEventListener('click', () => {
     showToast('Courier Raka Wijaya — WhatsApp / Call: 0812-0000-0101');
