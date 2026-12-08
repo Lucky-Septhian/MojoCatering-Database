@@ -1,5 +1,8 @@
-import { initNavbar } from './navbar.js';
+import { fetchMenuCatalog } from './data/menuApi.js';
+import { menus as fallbackMenus } from './data/menuData.js';
 import { saveReservation } from './data/supabaseStore.js';
+import { escapeHtml, safeImageUrl } from './lib/sanitize.js';
+import { initNavbar } from './navbar.js';
 
 /* Form & Summary DOM Elements */
 const form = document.getElementById('reservationForm');
@@ -8,8 +11,7 @@ const eventTimeInput = document.getElementById('eventTime');
 const guestCountInput = document.getElementById('guestCount');
 const occasionSelect = document.getElementById('eventOccasion');
 const specialRequestsInput = document.getElementById('specialRequests');
-const packageCards = Array.from(document.querySelectorAll('[data-package-card]'));
-const packageRadios = Array.from(document.querySelectorAll('input[name="package_id"]'));
+const packageListEl = document.querySelector('.package-list');
 
 const summaryDateEl = document.getElementById('summaryDate');
 const summaryTimeEl = document.getElementById('summaryTime');
@@ -55,14 +57,80 @@ function formatDisplayDate(isoDate) {
   });
 }
 
+function getPackageCards() {
+  return Array.from(document.querySelectorAll('[data-package-card]'));
+}
+
+function getPackageRadios() {
+  return Array.from(document.querySelectorAll('input[name="package_id"]'));
+}
+
+function renderPackageOptions(catalogMenus) {
+  if (!packageListEl) return;
+  const packages = catalogMenus.filter(
+    (item) =>
+      (item.category_slug === 'packages' || item.category_slug === 'pre-order') &&
+      item.price !== null &&
+      item.price > 0
+  );
+  if (packages.length === 0) return;
+
+  const currentCheckedId = getPackageRadios().find((r) => r.checked)?.getAttribute('data-menu-id');
+
+  packageListEl.innerHTML = packages
+    .map((pkg) => {
+      const pricingMode = pkg.category_slug === 'packages' && pkg.price <= 100000 ? 'per-guest' : 'flat';
+      const isChecked = currentCheckedId && Number(currentCheckedId) === Number(pkg.menu_id);
+      const safeName = escapeHtml(pkg.name);
+      const safeImg = escapeHtml(safeImageUrl(pkg.image_url));
+      const safeId = escapeHtml(pkg.menu_id);
+      const priceSuffix = pricingMode === 'per-guest' ? ' / portion' : '';
+      return `
+        <label class="package-card ${isChecked ? 'package-card--selected' : ''}" data-package-card>
+          <input
+            type="radio"
+            name="package_id"
+            value="menu-${safeId}"
+            data-menu-id="${safeId}"
+            data-name="${safeName}"
+            data-price="${escapeHtml(pkg.price)}"
+            data-pricing-mode="${pricingMode}"
+            class="package-card__radio"
+            ${isChecked ? 'checked' : ''}
+          />
+          <span class="package-card__indicator" aria-hidden="true">
+            <span class="package-card__dot"></span>
+          </span>
+          <div class="package-card__thumb">
+            <img
+              src="${safeImg}"
+              alt="${safeName}"
+              width="128"
+              height="128"
+            />
+          </div>
+          <div class="package-card__details">
+            <div>
+              <h3 class="package-card__title">${safeName}</h3>
+              <p class="package-card__desc">${escapeHtml(pkg.description || 'Authentic Indonesian catering package.')}</p>
+            </div>
+            <p class="package-card__price">${escapeHtml(pkg.price_label || `${formatRupiah(pkg.price)}${priceSuffix}`)}</p>
+          </div>
+        </label>
+      `;
+    })
+    .join('');
+}
+
 /* ==========================================================================
    Live Reservation Summary & Price Calculation
    ========================================================================== */
 function getSelectedPackage() {
-  const checked = packageRadios.find((r) => r.checked);
+  const checked = getPackageRadios().find((r) => r.checked);
   if (!checked) return null;
   return {
     package_id: checked.value,
+    menu_id: Number(checked.getAttribute('data-menu-id')) || 0,
     name: checked.getAttribute('data-name') || checked.value,
     unit_price: Number(checked.getAttribute('data-price')) || 0,
     pricing_mode: checked.getAttribute('data-pricing-mode') || 'flat',
@@ -99,7 +167,7 @@ function updateSummary() {
   if (summaryTaxEl) summaryTaxEl.textContent = formatRupiah(tax);
   if (summaryTotalEl) summaryTotalEl.textContent = formatRupiah(total);
 
-  packageCards.forEach((card) => {
+  getPackageCards().forEach((card) => {
     const radio = card.querySelector('input[type="radio"]');
     card.classList.toggle('package-card--selected', Boolean(radio?.checked));
   });
@@ -114,8 +182,10 @@ function updateSummary() {
   el?.addEventListener('change', updateSummary);
 });
 
-packageRadios.forEach((radio) => {
-  radio.addEventListener('change', updateSummary);
+packageListEl?.addEventListener('change', (event) => {
+  if (event.target.matches('input[name="package_id"]')) {
+    updateSummary();
+  }
 });
 
 /* Form Submission (PostgreSQL-ready reservation payload) */
@@ -146,14 +216,9 @@ form?.addEventListener('submit', async (event) => {
   }
 
   const reservation_code = `RES-DEMO-${Date.now()}`;
-  const menuIds = {
-    'Tumpeng Nusantara Packages': 1,
-    'Mini Tumpeng Personal': 3,
-    'Nasi Kuning Box': 4,
-  };
   const reservationPayload = {
     reservation_code,
-    menu_id: menuIds[pkg.name],
+    menu_id: pkg.menu_id,
     event_date,
     event_time,
     guest_count,
@@ -166,7 +231,7 @@ form?.addEventListener('submit', async (event) => {
     created_at: new Date().toISOString(),
   };
 
-  if (!reservationPayload.menu_id) {
+  if (!Number.isInteger(reservationPayload.menu_id) || reservationPayload.menu_id <= 0) {
     if (errorEl) {
       errorEl.textContent = 'The selected package is not available for booking. Please choose another package.';
       errorEl.hidden = false;
@@ -179,7 +244,7 @@ form?.addEventListener('submit', async (event) => {
   const result = await saveReservation(reservationPayload);
   if (!result.saved) {
     if (errorEl) {
-      errorEl.textContent = 'Unable to save this reservation. Please check your browser storage and try again.';
+      errorEl.textContent = result.error || 'Unable to save this reservation. Please try again.';
       errorEl.hidden = false;
     }
     if (submitButton) submitButton.disabled = false;
@@ -189,27 +254,17 @@ form?.addEventListener('submit', async (event) => {
   if (confirmModalRef) confirmModalRef.textContent = `Booking ID: #${reservation_code}`;
   if (confirmModalSummary) {
     confirmModalSummary.innerHTML = `
-      <div><strong>Date &amp; Time:</strong> ${formatDisplayDate(event_date)} at ${event_time}</div>
-      <div><strong>Guests:</strong> ${guest_count} guest${guest_count > 1 ? 's' : ''} (${escapeHtml(occasion)})</div>
+      <div><strong>Date &amp; Time:</strong> ${escapeHtml(formatDisplayDate(event_date))} at ${escapeHtml(event_time)}</div>
+      <div><strong>Guests:</strong> ${escapeHtml(guest_count)} guest${guest_count > 1 ? 's' : ''} (${escapeHtml(occasion)})</div>
       <div><strong>Package:</strong> ${escapeHtml(pkg.name)}</div>
       ${special_notes ? `<div><strong>Notes:</strong> ${escapeHtml(special_notes)}</div>` : ''}
-      <div style="margin-top:8px;font-weight:700;color:#16a34a;">Total: ${formatRupiah(total)}</div>
+      <div style="margin-top:8px;font-weight:700;color:#16a34a;">Total: ${escapeHtml(formatRupiah(total))}</div>
     `;
   }
   if (confirmModalBackdrop) confirmModalBackdrop.hidden = false;
   if (result.source === 'local') showToast('Reservation saved on this device. Sign in to sync it with Supabase.');
   if (submitButton) submitButton.disabled = false;
 });
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character]);
-}
 
 confirmModalBackdrop?.addEventListener('click', (e) => {
   if (e.target === confirmModalBackdrop) {
@@ -219,8 +274,21 @@ confirmModalBackdrop?.addEventListener('click', (e) => {
 
 // Set minimum selectable date to today
 if (eventDateInput) {
-  const today = new Date().toISOString().split('T')[0];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   eventDateInput.min = today;
 }
 
+renderPackageOptions(fallbackMenus);
 updateSummary();
+
+void fetchMenuCatalog()
+  .then((catalog) => {
+    if (Array.isArray(catalog?.menus) && catalog.menus.length > 0) {
+      renderPackageOptions(catalog.menus);
+      updateSummary();
+    }
+  })
+  .catch(() => {
+    // keep active fallback packages when Supabase is unconfigured/offline
+  });

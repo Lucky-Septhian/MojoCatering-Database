@@ -110,23 +110,12 @@ export function loadAdminOrders() {
   try {
     const raw = JSON.parse(localStorage.getItem(ADMIN_ORDERS_KEY) || 'null');
     if (Array.isArray(raw) && raw.length > 0) {
-      const demoOrders = raw.map((order, index) => order.db_order_id
-        ? order
-        : {
-            ...order,
-            order_id: `#ORD-DEMO-${String(index + 1).padStart(3, '0')}`,
-            customer_name: DEMO_CUSTOMER_NAMES[index % DEMO_CUSTOMER_NAMES.length],
-            city: DEMO_CITIES.includes(order.city) ? order.city : DEMO_CITIES[index % DEMO_CITIES.length],
-            courier: COURIERS.includes(order.courier) ? order.courier : COURIERS[(index % (COURIERS.length - 1)) + 1],
-          });
-      saveAdminOrders(demoOrders);
-      return demoOrders;
+      return raw;
     }
   } catch {
     // ignore
   }
-  saveAdminOrders(DEFAULT_ADMIN_ORDERS);
-  return [...DEFAULT_ADMIN_ORDERS];
+  return [];
 }
 
 export function saveAdminOrders(orders) {

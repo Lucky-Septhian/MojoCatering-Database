@@ -1,7 +1,5 @@
 /**
- * Mojo Kitchen Menu Catalog
- * Structured to mirror PostgreSQL `category` and `menu` tables
- * so it can be swapped directly with API responses later.
+ * Mojo Kitchen Menu Catalog (aligned with PostgreSQL `002_menu_catalog.sql`)
  */
 
 export const categories = [
@@ -13,7 +11,7 @@ export const categories = [
 
 export const menus = [
   {
-    menu_id: 1,
+    menu_id: 6,
     category_id: 1,
     category_slug: 'packages',
     category_name: 'Packages',
@@ -23,10 +21,12 @@ export const menus = [
     price: 60000,
     price_label: 'Start From Rp60.000/Person',
     image_url: '/images/menu-tumpeng-nusantara-78e0a6.png',
+    stock: 20,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 2,
+    menu_id: 7,
     category_id: 1,
     category_slug: 'packages',
     category_name: 'Packages',
@@ -36,10 +36,12 @@ export const menus = [
     price: 35000,
     price_label: 'Start From Rp35.000/Person',
     image_url: '/images/menu-nasi-kuning-box.png',
+    stock: 100,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 3,
+    menu_id: 8,
     category_id: 2,
     category_slug: 'main-dishes',
     category_name: 'Main Dishes',
@@ -49,10 +51,12 @@ export const menus = [
     price: null,
     price_label: 'Contact for Pricing',
     image_url: '/images/menu-sate-komoh-3ab00e.png',
+    stock: 0,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 4,
+    menu_id: 9,
     category_id: 2,
     category_slug: 'main-dishes',
     category_name: 'Main Dishes',
@@ -62,10 +66,12 @@ export const menus = [
     price: null,
     price_label: 'Contact for Pricing',
     image_url: '/images/menu-ayam-bumbu-rujak-311d77.png',
+    stock: 0,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 5,
+    menu_id: 10,
     category_id: 3,
     category_slug: 'side-dishes',
     category_name: 'Side Dishes',
@@ -74,10 +80,12 @@ export const menus = [
     price: null,
     price_label: 'Contact for Pricing',
     image_url: '/images/menu-telur-bali-36911b.png',
+    stock: 0,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 6,
+    menu_id: 11,
     category_id: 3,
     category_slug: 'side-dishes',
     category_name: 'Side Dishes',
@@ -87,10 +95,12 @@ export const menus = [
     price: null,
     price_label: 'Contact for Pricing',
     image_url: '/images/menu-tempe-kentang-614bb8.png',
+    stock: 0,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 7,
+    menu_id: 12,
     category_id: 3,
     category_slug: 'side-dishes',
     category_name: 'Side Dishes',
@@ -100,10 +110,12 @@ export const menus = [
     price: null,
     price_label: 'Contact for Pricing',
     image_url: '/images/menu-mie-goreng-jawa-730acd.png',
+    stock: 0,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 8,
+    menu_id: 13,
     category_id: 3,
     category_slug: 'side-dishes',
     category_name: 'Side Dishes',
@@ -113,10 +125,12 @@ export const menus = [
     price: null,
     price_label: 'Contact for Pricing',
     image_url: '/images/menu-rempela-ati-4aa25d.png',
+    stock: 0,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 9,
+    menu_id: 14,
     category_id: 4,
     category_slug: 'pre-order',
     category_name: 'Special Pre-Order',
@@ -126,10 +140,12 @@ export const menus = [
     price: 150000,
     price_label: 'Start From Rp150.000',
     image_url: '/images/menu-tumpeng-nasi-kuning-7a7c79.png',
+    stock: 30,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 10,
+    menu_id: 15,
     category_id: 4,
     category_slug: 'pre-order',
     category_name: 'Special Pre-Order',
@@ -139,10 +155,12 @@ export const menus = [
     price: 50000,
     price_label: 'Rp50.000',
     image_url: '/images/menu-galantine-6829a7.png',
+    stock: 40,
+    minimum_order: 1,
     is_available: true,
   },
   {
-    menu_id: 11,
+    menu_id: 16,
     category_id: 4,
     category_slug: 'pre-order',
     category_name: 'Special Pre-Order',
@@ -152,6 +170,8 @@ export const menus = [
     price: 30000,
     price_label: 'Rp30.000',
     image_url: '/images/menu-pastel-tutup-1776f1.png',
+    stock: 30,
+    minimum_order: 1,
     is_available: true,
   },
 ];

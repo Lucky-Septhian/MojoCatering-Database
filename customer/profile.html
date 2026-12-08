@@ -93,8 +93,8 @@
           <section class="profile-card profile-banner">
             <img src="/images/profile-avatar.svg" alt="Profile avatar" width="80" height="80" class="profile-banner__avatar" />
             <div>
-              <h1 class="profile-banner__name" id="profileBannerName">Budi Santoso</h1>
-              <p class="profile-banner__meta">Premium Member since 2024</p>
+              <h1 class="profile-banner__name" id="profileBannerName">Loading...</h1>
+              <p class="profile-banner__meta">Mojo Kitchen Customer</p>
               <span class="verified-badge">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#16A34A" stroke-width="2"/><path d="M8.5 12.5L11 15L15.5 9.5" stroke="#16A34A" stroke-width="2" stroke-linecap="round"/></svg>
                 <span>Verified Account</span>
@@ -116,15 +116,15 @@
               <form class="pform" id="personalInfoForm">
                 <div class="pfield">
                   <label class="plabel" for="profileFullName">Full Name</label>
-                  <input type="text" id="profileFullName" class="pinput" value="Budi Santoso" />
+                  <input type="text" id="profileFullName" class="pinput" value="" required />
                 </div>
                 <div class="pfield">
                   <label class="plabel" for="profileEmail">Email Address</label>
-                  <input type="email" id="profileEmail" class="pinput" value="budi.santoso@example.com" />
+                  <input type="email" id="profileEmail" class="pinput" value="" readonly title="Email is linked to your login account" />
                 </div>
                 <div class="pfield">
                   <label class="plabel" for="profilePhone">Phone Number</label>
-                  <input type="tel" id="profilePhone" class="pinput" value="0812-0000-0001" />
+                  <input type="tel" id="profilePhone" class="pinput" value="" placeholder="e.g. 0812-0000-0001" />
                 </div>
                 <div class="pform-actions">
                   <button type="submit" class="btn-green">Save Changes</button>
@@ -154,21 +154,8 @@
                   <a href="/customer/profile-history.html" class="pcard-link">View All</a>
                 </div>
 
-                <div class="order-mini-list">
-                  <div class="order-mini-row">
-                    <div>
-                      <p class="order-mini-row__id">Order #ORD-DEMO-001</p>
-                      <p class="order-mini-row__date">Today, 12:30 PM</p>
-                    </div>
-                    <span class="status-pill status-pill--completed">Completed</span>
-                  </div>
-                  <div class="order-mini-row">
-                    <div>
-                      <p class="order-mini-row__id">Order #ORD-DEMO-002</p>
-                      <p class="order-mini-row__date">Oct 12, 18:45 PM</p>
-                    </div>
-                    <span class="status-pill status-pill--completed">Completed</span>
-                  </div>
+                <div class="order-mini-list" id="miniOrderHistory">
+                  <p style="color:#6b7280;font-size:13px;">Loading recent orders...</p>
                 </div>
               </section>
             </div>

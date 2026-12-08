@@ -251,7 +251,8 @@ export async function createOrderBundle({ orderCode, checkout, paymentMethod, it
 
     const { data: catalog, error: catalogError } = await supabase
       .from('menu')
-      .select('menu_id, menu_name, price');
+      .select('menu_id, menu_name, price, stock, minimum_order')
+      .eq('record_status', 'Active');
     if (catalogError) throw catalogError;
 
     const normalizeMenuName = (name) =>
@@ -268,13 +269,27 @@ export async function createOrderBundle({ orderCode, checkout, paymentMethod, it
         catalog.find((entry) => normalizeMenuName(entry.menu_name) === itemNorm) ||
         catalog.find((entry) => itemNorm.includes(normalizeMenuName(entry.menu_name)));
       if (!matchedMenu) {
-        throw new Error(`Cart item ${item.name} was not found in the Supabase menu catalog.`);
+        throw new Error(`Cart item ${item.name} is unavailable or not found in the active menu catalog.`);
       }
+      if (matchedMenu.price === null) {
+        throw new Error(`${matchedMenu.menu_name} requires contacting Mojo Kitchen for pricing.`);
+      }
+      const quantity = Number(item.qty);
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new Error(`Invalid quantity for ${matchedMenu.menu_name}.`);
+      }
+      if (quantity < (Number(matchedMenu.minimum_order) || 1)) {
+        throw new Error(`${matchedMenu.menu_name} requires a minimum order of ${matchedMenu.minimum_order}.`);
+      }
+      if (Number(matchedMenu.stock) < quantity) {
+        throw new Error(`Insufficient stock for ${matchedMenu.menu_name}.`);
+      }
+      const unitPrice = Number(matchedMenu.price);
       return {
         menu_id: matchedMenu.menu_id,
-        quantity: Number(item.qty),
-        price: Number(item.price),
-        subtotal: Number(item.price) * Number(item.qty),
+        quantity,
+        price: unitPrice,
+        subtotal: unitPrice * quantity,
         notes: item.note || null,
       };
     });
@@ -538,43 +553,98 @@ export async function fetchAdminOrders() {
 }
 
 export async function updateAdminOrder(order, field, value) {
-  if (!supabase || !order.db_order_id) return false;
+  if (!supabase || !order?.db_order_id) {
+    return { ok: false, error: 'Supabase order record is unavailable.' };
+  }
   try {
     const profile = await getCurrentProfile();
     if (!profile || profile.user_role !== 'Admin') {
       throw new Error('An authenticated administrator session is required.');
     }
     if (field === 'payment_status') {
+      if (!['Pending', 'Paid', 'Rejected'].includes(value)) {
+        throw new Error('Invalid payment status.');
+      }
       if (!order.db_payment_id) throw new Error('Payment record not found for this order.');
-      const { error } = await supabase.from('payment').update({ payment_status: value }).eq('payment_id', order.db_payment_id);
+      const { error } = await supabase
+        .from('payment')
+        .update({ payment_status: value })
+        .eq('payment_id', order.db_payment_id);
       if (error) throw error;
-    } else if (field === 'order_status') {
-      const { error } = await supabase.from('orders').update({ order_status: value }).eq('order_id', order.db_order_id);
+      return { ok: true };
+    }
+    if (field === 'order_status') {
+      if (!['Pending', 'Paid', 'Preparing', 'On Delivery', 'Completed', 'Cancelled'].includes(value)) {
+        throw new Error('Invalid order status.');
+      }
+      const { error } = await supabase
+        .from('orders')
+        .update({ order_status: value })
+        .eq('order_id', order.db_order_id);
       if (error) throw error;
-    } else if (field === 'courier') {
-      const { data: courier, error: courierError } = await supabase
+      return { ok: true };
+    }
+    if (field === 'courier') {
+      const rawVal = String(value ?? '').trim();
+      if (!rawVal || rawVal.toLowerCase() === 'unassigned') {
+        if (order.db_delivery_id) {
+          const { error } = await supabase
+            .from('delivery')
+            .delete()
+            .eq('delivery_id', order.db_delivery_id);
+          if (error) throw error;
+        }
+        return { ok: true, delivery_id: null, courier_id: null, courier_name: 'Unassigned' };
+      }
+
+      const parsedId = Number(rawVal);
+      let courierQuery = supabase
         .from('users')
-        .select('user_id')
-        .eq('user_name', value)
+        .select('user_id, user_name')
         .eq('user_role', 'Courier')
-        .maybeSingle();
+        .eq('record_status', 'Active');
+      courierQuery = Number.isInteger(parsedId) && parsedId > 0
+        ? courierQuery.eq('user_id', parsedId)
+        : courierQuery.eq('user_name', rawVal);
+
+      const { data: courier, error: courierError } = await courierQuery.maybeSingle();
       if (courierError) throw courierError;
-      if (!courier) throw new Error('Courier profile not found.');
+      if (!courier) throw new Error('Active courier profile not found.');
+
       if (order.db_delivery_id) {
         const { error } = await supabase
           .from('delivery')
           .update({ user_id: courier.user_id })
           .eq('delivery_id', order.db_delivery_id);
         if (error) throw error;
-      } else {
-        const { error } = await supabase.from('delivery').insert({ order_id: order.db_order_id, user_id: courier.user_id });
-        if (error) throw error;
+        return {
+          ok: true,
+          delivery_id: order.db_delivery_id,
+          courier_id: courier.user_id,
+          courier_name: courier.user_name,
+        };
       }
+
+      const { data: insertedDelivery, error } = await supabase
+        .from('delivery')
+        .insert({ order_id: order.db_order_id, user_id: courier.user_id })
+        .select('delivery_id')
+        .single();
+      if (error) throw error;
+      return {
+        ok: true,
+        delivery_id: insertedDelivery.delivery_id,
+        courier_id: courier.user_id,
+        courier_name: courier.user_name,
+      };
     }
-    return true;
+    throw new Error('Unsupported admin order update field.');
   } catch (error) {
-    reportSupabaseFallback('Admin order update', error);
-    return false;
+    console.error('Admin order update failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to update order.',
+    };
   }
 }
 
@@ -766,5 +836,660 @@ export async function updateCourierDelivery(job, { status, proofImage, notes }) 
   } catch (error) {
     reportSupabaseFallback('Delivery update', error);
     return false;
+  }
+}
+
+/* ==========================================================================
+   User Profile, Addresses & Customer Orders (Category B)
+   ========================================================================== */
+export async function updateCurrentUserProfile({ user_name, phone }) {
+  if (!supabase) return { ok: false, data: null, error: 'Database connection is unavailable.' };
+  const cleanName = String(user_name || '').trim();
+  const cleanPhone = String(phone || '').trim();
+
+  if (!cleanName || cleanName.length > 100) {
+    return { ok: false, data: null, error: 'Full name must be between 1 and 100 characters.' };
+  }
+  if (cleanPhone.length > 20) {
+    return { ok: false, data: null, error: 'Phone number must be at most 20 characters.' };
+  }
+
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) {
+      return { ok: false, data: null, error: 'An authenticated session is required.' };
+    }
+    const { data, error } = await supabase
+      .from('users')
+      .update({
+        user_name: cleanName,
+        phone: cleanPhone || null,
+      })
+      .eq('user_id', profile.user_id)
+      .select('user_id, user_name, email, phone, user_role')
+      .single();
+    if (error) throw error;
+    return { ok: true, data, error: null };
+  } catch (error) {
+    console.error('Update user profile failed:', error);
+    return {
+      ok: false,
+      data: null,
+      error: error instanceof Error ? error.message : 'Unable to update profile.',
+    };
+  }
+}
+
+export async function fetchUserAddresses() {
+  if (!supabase) return { ok: false, data: [], error: 'Database connection is unavailable.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return { ok: false, data: [], error: 'Authentication required.' };
+
+    const withDefault = await supabase
+      .from('address')
+      .select('address_id, address_label, recipient_name, phone, full_address, city, district, postal_code, is_default')
+      .eq('user_id', profile.user_id)
+      .order('is_default', { ascending: false })
+      .order('address_id', { ascending: true });
+
+    if (withDefault.error?.code === '42703') {
+      const legacy = await supabase
+        .from('address')
+        .select('address_id, address_label, recipient_name, phone, full_address, city, district, postal_code')
+        .eq('user_id', profile.user_id)
+        .order('address_id', { ascending: true });
+      if (legacy.error) throw legacy.error;
+      return {
+        ok: true,
+        data: (legacy.data || []).map((addr, index) => ({ ...addr, is_default: index === 0 })),
+        error: null,
+      };
+    }
+
+    if (withDefault.error) throw withDefault.error;
+    return { ok: true, data: withDefault.data || [], error: null };
+  } catch (error) {
+    console.error('Fetch user addresses failed:', error);
+    return {
+      ok: false,
+      data: [],
+      error: error instanceof Error ? error.message : 'Unable to load addresses.',
+    };
+  }
+}
+
+export async function createUserAddress({
+  address_label,
+  recipient_name,
+  phone,
+  full_address,
+  city,
+  postal_code,
+  is_default = false,
+}) {
+  if (!supabase) return { ok: false, data: null, error: 'Database connection is unavailable.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return { ok: false, data: null, error: 'Authentication required.' };
+
+    const payload = {
+      user_id: profile.user_id,
+      address_label: String(address_label || 'Rumah').trim().slice(0, 50) || 'Rumah',
+      recipient_name: String(recipient_name || profile.user_name || 'Customer').trim().slice(0, 100),
+      phone: String(phone || profile.phone || '').trim().slice(0, 20) || null,
+      full_address: String(full_address || '').trim(),
+      city: String(city || 'Malang').trim().slice(0, 100) || 'Malang',
+      postal_code: String(postal_code || '').trim().slice(0, 10) || null,
+    };
+
+    if (!payload.full_address) {
+      return { ok: false, data: null, error: 'Street address is required.' };
+    }
+
+    if (is_default) {
+      await supabase
+        .from('address')
+        .update({ is_default: false })
+        .eq('user_id', profile.user_id);
+    }
+
+    let result = await supabase
+      .from('address')
+      .insert({ ...payload, is_default: Boolean(is_default) })
+      .select('address_id, address_label, recipient_name, phone, full_address, city, district, postal_code, is_default')
+      .single();
+
+    if (result.error?.code === '42703') {
+      result = await supabase
+        .from('address')
+        .insert(payload)
+        .select('address_id, address_label, recipient_name, phone, full_address, city, district, postal_code')
+        .single();
+      if (!result.error && result.data) {
+        result.data = { ...result.data, is_default: Boolean(is_default) };
+      }
+    }
+
+    if (result.error) throw result.error;
+    return { ok: true, data: result.data, error: null };
+  } catch (error) {
+    console.error('Create user address failed:', error);
+    return {
+      ok: false,
+      data: null,
+      error: error instanceof Error ? error.message : 'Unable to save address.',
+    };
+  }
+}
+
+export async function setDefaultUserAddress(addressId) {
+  if (!supabase) return { ok: false, error: 'Database connection is unavailable.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return { ok: false, error: 'Authentication required.' };
+
+    const clearRes = await supabase
+      .from('address')
+      .update({ is_default: false })
+      .eq('user_id', profile.user_id);
+    if (clearRes.error) {
+      if (clearRes.error.code === '42703') {
+        return { ok: false, error: 'Default address migration (006) has not been applied yet.' };
+      }
+      throw clearRes.error;
+    }
+
+    const setRes = await supabase
+      .from('address')
+      .update({ is_default: true })
+      .eq('address_id', Number(addressId))
+      .eq('user_id', profile.user_id);
+    if (setRes.error) throw setRes.error;
+
+    return { ok: true, error: null };
+  } catch (error) {
+    console.error('Set default address failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to set default address.',
+    };
+  }
+}
+
+export async function deleteUserAddress(addressId) {
+  if (!supabase) return { ok: false, error: 'Database connection is unavailable.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return { ok: false, error: 'Authentication required.' };
+
+    const { error } = await supabase
+      .from('address')
+      .delete()
+      .eq('address_id', Number(addressId))
+      .eq('user_id', profile.user_id);
+
+    if (error) {
+      if (error.code === '23503') {
+        return {
+          ok: false,
+          error: 'This address is linked to an existing order and cannot be deleted.',
+        };
+      }
+      throw error;
+    }
+    return { ok: true, error: null };
+  } catch (error) {
+    console.error('Delete user address failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to delete address.',
+    };
+  }
+}
+
+export async function fetchUserOrders() {
+  if (!supabase) return { ok: false, data: [], error: 'Database connection is unavailable.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return { ok: false, data: [], error: 'Authentication required.' };
+
+    const { data: orders, error: ordersError } = await supabase
+      .from('orders')
+      .select('order_id, order_number, order_date, delivery_date, delivery_time, total_amount, order_status')
+      .eq('user_id', profile.user_id)
+      .order('order_date', { ascending: false });
+    if (ordersError) throw ordersError;
+    if (!orders || orders.length === 0) {
+      return { ok: true, data: [], error: null };
+    }
+
+    const orderIds = orders.map((order) => order.order_id);
+    const [itemsResult, paymentsResult] = await Promise.all([
+      orderIds.length
+        ? supabase.from('order_item').select('order_id, menu_id, quantity, price').in('order_id', orderIds)
+        : { data: [], error: null },
+      orderIds.length
+        ? supabase.from('payment').select('order_id, payment_method, payment_status').in('order_id', orderIds)
+        : { data: [], error: null },
+    ]);
+    if (itemsResult.error) throw itemsResult.error;
+    if (paymentsResult.error) throw paymentsResult.error;
+
+    const menuIds = [...new Set((itemsResult.data || []).map((item) => item.menu_id).filter(Boolean))];
+    const { data: menus, error: menusError } = menuIds.length
+      ? await supabase
+          .from('menu')
+          .select('menu_id, menu_name, description, price, image, stock, minimum_order, record_status')
+          .in('menu_id', menuIds)
+      : { data: [], error: null };
+    if (menusError) throw menusError;
+
+    const menuMap = new Map((menus || []).map((menu) => [menu.menu_id, menu]));
+    const paymentMap = new Map((paymentsResult.data || []).map((pay) => [pay.order_id, pay]));
+
+    const mapped = orders.map((order) => {
+      const orderItems = (itemsResult.data || []).filter((item) => item.order_id === order.order_id);
+      const payment = paymentMap.get(order.order_id);
+      const lineItems = orderItems.map((item) => {
+        const menu = menuMap.get(item.menu_id);
+        return {
+          menu_id: item.menu_id,
+          name: menu?.menu_name || 'Menu Item',
+          description: menu?.description || 'Mojo Kitchen catering dish.',
+          qty: Number(item.quantity) || 1,
+          ordered_price: Number(item.price),
+          current_price: menu?.price === null || menu?.price === undefined ? null : Number(menu.price),
+          image_url: menu?.image || '/images/menu-tumpeng-nusantara-78e0a6.png',
+          stock: Number(menu?.stock ?? 0),
+          minimum_order: Number(menu?.minimum_order ?? 1),
+          record_status: menu?.record_status || 'Inactive',
+        };
+      });
+      const itemsSummary = lineItems.map((li) => `${li.name} (${li.qty})`).join(', ');
+      return {
+        order_id: order.order_id,
+        order_code: order.order_number,
+        order_date: order.order_date,
+        delivery_date: order.delivery_date,
+        delivery_time: order.delivery_time,
+        total_amount: Number(order.total_amount),
+        order_status: order.order_status,
+        payment_status: payment?.payment_status || 'Pending',
+        payment_method: payment?.payment_method || '',
+        items_summary: itemsSummary || 'Catering Order',
+        line_items: lineItems,
+      };
+    });
+
+    return { ok: true, data: mapped, error: null };
+  } catch (error) {
+    console.error('Fetch user orders failed:', error);
+    return {
+      ok: false,
+      data: [],
+      error: error instanceof Error ? error.message : 'Unable to load orders.',
+    };
+  }
+}
+
+/* ==========================================================================
+   Admin Menu CRUD & Image Upload (Category C / H)
+   ========================================================================== */
+export async function fetchAdminCatalog() {
+  if (!supabase) return { ok: false, categories: [], menus: [], error: 'Database connection is unavailable.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') {
+      return { ok: false, categories: [], menus: [], error: 'Administrator privileges required.' };
+    }
+
+    const [categoriesRes, initialMenusRes] = await Promise.all([
+      supabase.from('category').select('category_id, category_name, record_status').order('category_id'),
+      supabase
+        .from('menu')
+        .select('menu_id, category_id, menu_name, description, price, price_label, image, stock, minimum_order, record_status')
+        .order('menu_id', { ascending: false }),
+    ]);
+
+    if (categoriesRes.error) throw categoriesRes.error;
+    const menusRes = initialMenusRes.error?.code === '42703'
+      ? await supabase
+          .from('menu')
+          .select('menu_id, category_id, menu_name, description, price, image, stock, minimum_order, record_status')
+          .order('menu_id', { ascending: false })
+      : initialMenusRes;
+    if (menusRes.error) throw menusRes.error;
+
+    const categoryMap = new Map(
+      (categoriesRes.data || []).map((cat) => [cat.category_id, cat.category_name])
+    );
+
+    const menus = (menusRes.data || []).map((item) => ({
+      menu_id: item.menu_id,
+      category_id: item.category_id,
+      category_name: categoryMap.get(item.category_id) || 'Uncategorized',
+      name: item.menu_name,
+      description: item.description || '',
+      price: item.price === null ? null : Number(item.price),
+      price_label:
+        item.price_label ||
+        (item.price === null ? 'Contact for Pricing' : `Rp${Number(item.price).toLocaleString('id-ID')}`),
+      image_url: item.image || '/images/menu-tumpeng-nusantara-78e0a6.png',
+      stock: Number(item.stock ?? 0),
+      minimum_order: Number(item.minimum_order ?? 1),
+      record_status: item.record_status || 'Active',
+    }));
+
+    return {
+      ok: true,
+      categories: categoriesRes.data || [],
+      menus,
+      error: null,
+    };
+  } catch (error) {
+    console.error('Fetch admin catalog failed:', error);
+    return {
+      ok: false,
+      categories: [],
+      menus: [],
+      error: error instanceof Error ? error.message : 'Unable to load menu catalog.',
+    };
+  }
+}
+
+export async function uploadMenuImage(file) {
+  if (!supabase) return { ok: false, url: null, error: 'Database connection is unavailable.' };
+  if (!file) return { ok: false, url: null, error: 'No image file provided.' };
+
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowedTypes.includes(file.type)) {
+    return { ok: false, url: null, error: 'Only JPG, PNG, and WebP images are supported.' };
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    return { ok: false, url: null, error: 'Image file size must be 5MB or less.' };
+  }
+
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') {
+      return { ok: false, url: null, error: 'Administrator privileges required.' };
+    }
+
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const safeSlug = String(file.name || 'menu')
+      .replace(/\.[^.]+$/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 40) || 'menu';
+    const path = `menus/${Date.now()}-${safeSlug}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('menu-images')
+      .upload(path, file, { contentType: file.type, upsert: false });
+    if (uploadError) throw uploadError;
+
+    const { data: publicData } = supabase.storage.from('menu-images').getPublicUrl(path);
+    return { ok: true, url: publicData?.publicUrl || null, error: null };
+  } catch (error) {
+    console.error('Upload menu image failed:', error);
+    return {
+      ok: false,
+      url: null,
+      error: error instanceof Error ? error.message : 'Unable to upload menu image.',
+    };
+  }
+}
+
+export async function saveAdminMenuItem(payload, editingId = null) {
+  if (!supabase) return { ok: false, data: null, error: 'Database connection is unavailable.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') {
+      return { ok: false, data: null, error: 'Administrator privileges required.' };
+    }
+
+    const menuName = String(payload.menu_name || '').trim();
+    const categoryId = Number(payload.category_id);
+    const contactForPricing = Boolean(payload.contact_for_pricing);
+    const price = contactForPricing ? null : Number(payload.price);
+    const stock = Number(payload.stock);
+    const minimumOrder = Number(payload.minimum_order);
+    const recordStatus = payload.record_status === 'Inactive' ? 'Inactive' : 'Active';
+
+    if (!menuName) return { ok: false, data: null, error: 'Menu name is required.' };
+    if (!Number.isInteger(categoryId) || categoryId <= 0) {
+      return { ok: false, data: null, error: 'Valid category is required.' };
+    }
+    if (!contactForPricing && (!Number.isFinite(price) || price <= 0)) {
+      return { ok: false, data: null, error: 'Price must be greater than 0 unless Contact for Pricing is selected.' };
+    }
+    if (!Number.isInteger(stock) || stock < 0) {
+      return { ok: false, data: null, error: 'Stock must be a non-negative integer.' };
+    }
+    if (!Number.isInteger(minimumOrder) || minimumOrder < 1) {
+      return { ok: false, data: null, error: 'Minimum order must be at least 1.' };
+    }
+
+    const defaultLabel = contactForPricing
+      ? 'Contact for Pricing'
+      : `Rp${Math.round(price).toLocaleString('id-ID')}`;
+    const priceLabel = String(payload.price_label || '').trim() || defaultLabel;
+
+    const row = {
+      category_id: categoryId,
+      menu_name: menuName,
+      description: String(payload.description || '').trim() || null,
+      price,
+      price_label: priceLabel,
+      image: String(payload.image || '').trim() || '/images/menu-tumpeng-nusantara-78e0a6.png',
+      stock,
+      minimum_order: minimumOrder,
+      record_status: recordStatus,
+    };
+
+    const runQuery = async (body) =>
+      editingId
+        ? supabase.from('menu').update(body).eq('menu_id', Number(editingId)).select().single()
+        : supabase.from('menu').insert(body).select().single();
+
+    let result = await runQuery(row);
+    if (result.error?.code === '42703') {
+      const { price_label: _ignored, ...legacyRow } = row;
+      result = await runQuery(legacyRow);
+    }
+    if (result.error) throw result.error;
+
+    return { ok: true, data: result.data, error: null };
+  } catch (error) {
+    console.error('Save admin menu failed:', error);
+    return {
+      ok: false,
+      data: null,
+      error: error instanceof Error ? error.message : 'Unable to save menu item.',
+    };
+  }
+}
+
+export async function toggleAdminMenuStatus(menuId, nextStatus) {
+  if (!supabase) return { ok: false, error: 'Database connection is unavailable.' };
+  const status = nextStatus === 'Inactive' ? 'Inactive' : 'Active';
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') {
+      return { ok: false, error: 'Administrator privileges required.' };
+    }
+    const { error } = await supabase
+      .from('menu')
+      .update({ record_status: status })
+      .eq('menu_id', Number(menuId));
+    if (error) throw error;
+    return { ok: true, error: null };
+  } catch (error) {
+    console.error('Toggle menu status failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to update menu status.',
+    };
+  }
+}
+
+/* ==========================================================================
+   Admin Dashboard, Couriers, Users & Store Settings (Category H)
+   ========================================================================== */
+export async function fetchAdminCouriers() {
+  if (!supabase) return [];
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') return [];
+    const { data, error } = await supabase
+      .from('users')
+      .select('user_id, user_name')
+      .eq('user_role', 'Courier')
+      .eq('record_status', 'Active')
+      .order('user_name', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    console.error('Fetch admin couriers failed:', error);
+    return [];
+  }
+}
+
+export async function fetchAdminDashboardStats() {
+  if (!supabase) return null;
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') return null;
+
+    const [customersRes, pendingPaymentsRes] = await Promise.all([
+      supabase.from('users').select('user_id', { count: 'exact', head: true }).eq('user_role', 'Customer'),
+      supabase.from('payment').select('payment_id', { count: 'exact', head: true }).eq('payment_status', 'Pending'),
+    ]);
+    if (customersRes.error) throw customersRes.error;
+    if (pendingPaymentsRes.error) throw pendingPaymentsRes.error;
+
+    return {
+      customerCount: customersRes.count ?? 0,
+      pendingPaymentCount: pendingPaymentsRes.count ?? 0,
+    };
+  } catch (error) {
+    console.error('Fetch admin dashboard stats failed:', error);
+    return null;
+  }
+}
+
+export async function fetchAdminUsers() {
+  if (!supabase) return { ok: false, data: [], error: 'Database connection is unavailable.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') {
+      return { ok: false, data: [], error: 'Administrator privileges required.' };
+    }
+    const { data, error } = await supabase
+      .from('users')
+      .select('user_id, user_name, email, phone, user_role, record_status, created_at')
+      .order('user_id', { ascending: true });
+    if (error) throw error;
+    return { ok: true, data: data || [], error: null };
+  } catch (error) {
+    console.error('Fetch admin users failed:', error);
+    return {
+      ok: false,
+      data: [],
+      error: error instanceof Error ? error.message : 'Unable to load users.',
+    };
+  }
+}
+
+export async function updateAdminUserAccess(userId, userRole, recordStatus) {
+  if (!supabase) return { ok: false, error: 'Database connection is unavailable.' };
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') {
+      return { ok: false, error: 'Administrator privileges required.' };
+    }
+    const { error } = await supabase.rpc('admin_update_user_access', {
+      p_user_id: Number(userId),
+      p_user_role: userRole,
+      p_record_status: recordStatus,
+    });
+    if (error) throw error;
+    return { ok: true, error: null };
+  } catch (error) {
+    console.error('Update admin user access failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to update user access.',
+    };
+  }
+}
+
+export async function fetchStoreSettings() {
+  if (!supabase) return { ok: false, data: null, error: 'Database connection is unavailable.' };
+  try {
+    const { data, error } = await supabase
+      .from('store_settings')
+      .select('setting_id, store_name, service_area, tax_rate, delivery_fee, updated_at')
+      .eq('setting_id', 1)
+      .maybeSingle();
+    if (error) throw error;
+    return { ok: true, data, error: null };
+  } catch (error) {
+    console.error('Fetch store settings failed:', error);
+    return {
+      ok: false,
+      data: null,
+      error: error instanceof Error ? error.message : 'Unable to load store settings.',
+    };
+  }
+}
+
+export async function saveStoreSettings({ store_name, service_area, tax_rate, delivery_fee }) {
+  if (!supabase) return { ok: false, data: null, error: 'Database connection is unavailable.' };
+  const cleanName = String(store_name || '').trim();
+  const cleanArea = String(service_area || '').trim();
+  const taxNum = Number(tax_rate);
+  const feeNum = Number(delivery_fee);
+
+  if (!cleanName || !cleanArea) {
+    return { ok: false, data: null, error: 'Store name and service area are required.' };
+  }
+  if (!Number.isFinite(taxNum) || taxNum < 0 || taxNum > 100) {
+    return { ok: false, data: null, error: 'Tax rate must be between 0% and 100%.' };
+  }
+  if (!Number.isFinite(feeNum) || feeNum < 0) {
+    return { ok: false, data: null, error: 'Delivery fee must be 0 or greater.' };
+  }
+
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') {
+      return { ok: false, data: null, error: 'Administrator privileges required.' };
+    }
+    const { data, error } = await supabase
+      .from('store_settings')
+      .upsert(
+        {
+          setting_id: 1,
+          store_name: cleanName,
+          service_area: cleanArea,
+          tax_rate: taxNum,
+          delivery_fee: feeNum,
+        },
+        { onConflict: 'setting_id' }
+      )
+      .select()
+      .single();
+    if (error) throw error;
+    return { ok: true, data, error: null };
+  } catch (error) {
+    console.error('Save store settings failed:', error);
+    return {
+      ok: false,
+      data: null,
+      error: error instanceof Error ? error.message : 'Unable to save store settings.',
+    };
   }
 }

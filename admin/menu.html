@@ -30,8 +30,6 @@
             <a href="/admin/orders.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Order</span></span><span>&#9662;</span></a>
             <div class="admin-nav__sublist">
               <a href="/admin/orders.html" class="admin-nav__sublink">Transaction</a>
-              <a href="/admin/orders.html?tab=invoices" class="admin-nav__sublink">Invoices</a>
-              <a href="/admin/orders.html?tab=create" class="admin-nav__sublink">Create Invoice</a>
             </div>
             <a href="/admin/users.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Users</span></span></a>
             <a href="/admin/report.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Report</span></span></a>
@@ -86,20 +84,52 @@
         <form class="admin-form" id="adminMenuForm">
           <div class="admin-field">
             <label for="menuName">Menu Name</label>
-            <input type="text" id="menuName" name="menuName" placeholder="e.g. Tumpeng Nusantara Package" required />
+            <input type="text" id="menuName" name="menuName" placeholder="e.g. Tumpeng Nusantara" required />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="admin-field">
+              <label for="menuCategory">Category</label>
+              <select id="menuCategory" name="menuCategory" required></select>
+            </div>
+            <div class="admin-field">
+              <label for="menuStatus">Availability Status</label>
+              <select id="menuStatus" name="menuStatus">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+          <div class="admin-field" style="flex-direction:row;align-items:center;gap:8px;">
+            <input type="checkbox" id="menuContactPricing" name="contactForPricing" style="width:auto;" />
+            <label for="menuContactPricing" style="margin:0;cursor:pointer;">Contact for Pricing (no fixed unit price)</label>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="admin-field">
+              <label for="menuPrice">Price (Rp)</label>
+              <input type="number" id="menuPrice" name="menuPrice" min="1" placeholder="150000" required />
+            </div>
+            <div class="admin-field">
+              <label for="menuPriceLabel">Display Label (Optional)</label>
+              <input type="text" id="menuPriceLabel" name="menuPriceLabel" placeholder="e.g. Start From Rp60.000/Person" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="admin-field">
+              <label for="menuStock">Stock</label>
+              <input type="number" id="menuStock" name="menuStock" min="0" value="20" required />
+            </div>
+            <div class="admin-field">
+              <label for="menuMinOrder">Minimum Order</label>
+              <input type="number" id="menuMinOrder" name="menuMinOrder" min="1" value="1" required />
+            </div>
           </div>
           <div class="admin-field">
-            <label for="menuCategory">Category</label>
-            <select id="menuCategory" name="menuCategory">
-              <option value="Packages">Packages</option>
-              <option value="Main Dishes">Main Dishes</option>
-              <option value="Side Dishes">Side Dishes</option>
-              <option value="Special Pre-Order">Special Pre-Order</option>
-            </select>
+            <label for="menuImageFile">Upload Image (JPG/PNG/WebP, max 5MB)</label>
+            <input type="file" id="menuImageFile" name="menuImageFile" accept="image/jpeg,image/png,image/webp" />
           </div>
           <div class="admin-field">
-            <label for="menuPrice">Price (Rp)</label>
-            <input type="number" id="menuPrice" name="menuPrice" min="1000" placeholder="150000" required />
+            <label for="menuImageUrl">Image Path or URL</label>
+            <input type="text" id="menuImageUrl" name="menuImageUrl" placeholder="/images/menu-tumpeng-nusantara-78e0a6.png" />
           </div>
           <div class="admin-field">
             <label for="menuDesc">Description</label>
