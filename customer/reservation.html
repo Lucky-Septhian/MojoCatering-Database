@@ -388,6 +388,17 @@
             </div>
           </aside>
         </form>
+
+        <section
+          class="res-card"
+          id="myReservationsSection"
+          aria-labelledby="myReservationsHeading"
+          style="margin-top:32px;"
+          hidden
+        >
+          <h2 class="res-section-title" id="myReservationsHeading">My Reservations</h2>
+          <div id="myReservationsList" style="display:flex;flex-direction:column;gap:12px;"></div>
+        </section>
       </main>
     </div>
 
@@ -396,13 +407,16 @@
       <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
         <img
           src="/images/icon-login-success.svg"
-          alt="Reservation confirmed"
+          alt="Reservation request received"
           width="72"
           height="72"
           class="confirm-modal__icon"
         />
-        <h2 class="confirm-modal__title" id="confirmModalTitle">Reservation Confirmed!</h2>
+        <h2 class="confirm-modal__title" id="confirmModalTitle">Reservation Request Received!</h2>
         <p class="confirm-modal__subtitle" id="confirmModalRef">Booking ID: #RES-DEMO-001</p>
+        <p style="font-size:13px;color:#6b7280;margin-bottom:10px;">
+          Your reservation request is <strong>Pending</strong> confirmation from Mojo Kitchen Admin.
+        </p>
 
         <div class="confirm-modal__summary" id="confirmModalSummary"></div>
 

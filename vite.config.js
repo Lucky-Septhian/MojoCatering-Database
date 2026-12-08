@@ -33,6 +33,7 @@ export default defineConfig({
         adminDashboard: resolve(__dirname, 'admin/dashboard.html'),
         adminMenu: resolve(__dirname, 'admin/menu.html'),
         adminOrders: resolve(__dirname, 'admin/orders.html'),
+        adminReservations: resolve(__dirname, 'admin/reservations.html'),
         adminUsers: resolve(__dirname, 'admin/users.html'),
         adminReport: resolve(__dirname, 'admin/report.html'),
         adminSettings: resolve(__dirname, 'admin/settings.html'),

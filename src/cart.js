@@ -1,6 +1,4 @@
 import {
-  COUPONS,
-  DEFAULT_SAMPLE_CART,
   calculateTotals,
   formatRp,
   loadCart,
@@ -8,13 +6,17 @@ import {
   saveCart,
   saveCoupon,
 } from './data/cartStore.js';
+import {
+  saveCartToSupabase,
+  syncCartFromSupabase,
+  validateCouponCode,
+} from './data/supabaseStore.js';
 import { escapeHtml, safeImageUrl } from './lib/sanitize.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
 
 const cartListEl = document.getElementById('cartList');
 const cartEmptyEl = document.getElementById('cartEmpty');
 const cartSearchInput = document.getElementById('cartSearchInput');
-const restoreSampleBtn = document.getElementById('restoreSampleBtn');
 
 const summaryTotalItemsEl = document.getElementById('summaryTotalItems');
 const summarySubtotalEl = document.getElementById('summarySubtotal');
@@ -28,7 +30,7 @@ const promoStatus = document.getElementById('promoStatus');
 const checkoutBtn = document.getElementById('checkoutBtn');
 const toastEl = document.getElementById('actionToast');
 
-let cartItems = loadCart({ seedIfEmpty: true });
+let cartItems = loadCart({ seedIfEmpty: false });
 let activeCoupon = loadCoupon();
 let searchQuery = '';
 let openNoteMenuId = null;
@@ -46,7 +48,35 @@ function showToast(message) {
 
 initNavbar({ onToast: showToast });
 
+function invalidatePendingCheckoutKey() {
+  try {
+    const raw = localStorage.getItem('mojoPendingCheckout');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.idempotency_key) {
+      delete parsed.idempotency_key;
+      localStorage.setItem('mojoPendingCheckout', JSON.stringify(parsed));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function renderSummary() {
+  const preCheck = calculateTotals(cartItems, null);
+  if (
+    activeCoupon &&
+    preCheck.subtotal < Math.max(0, Number(activeCoupon.minimum_purchase) || 0)
+  ) {
+    const removedCode = activeCoupon.code;
+    activeCoupon = null;
+    saveCoupon('');
+    if (promoInput) promoInput.value = '';
+    if (cartItems.length > 0) {
+      showToast(`Promo ${removedCode} removed: cart subtotal is below minimum purchase.`);
+    }
+  }
+
   const { totalItems, subtotal, deliveryFee, tax, discount, total } =
     calculateTotals(cartItems, activeCoupon);
 
@@ -62,7 +92,15 @@ function renderSummary() {
   if (summaryTotalEl) summaryTotalEl.textContent = formatRp(total);
 
   if (checkoutBtn) {
-    checkoutBtn.classList.toggle('btn-checkout--disabled', cartItems.length === 0);
+    const isEmpty = cartItems.length === 0;
+    checkoutBtn.classList.toggle('btn-checkout--disabled', isEmpty);
+    if (isEmpty) {
+      checkoutBtn.setAttribute('aria-disabled', 'true');
+      checkoutBtn.setAttribute('tabindex', '-1');
+    } else {
+      checkoutBtn.removeAttribute('aria-disabled');
+      checkoutBtn.removeAttribute('tabindex');
+    }
   }
 
   if (promoStatus) {
@@ -104,15 +142,14 @@ function renderCart() {
   }
 
   cartListEl.innerHTML = visibleItems
-    .map(
-      (item) => {
-        const safeId = escapeHtml(item.menu_id);
-        const safeName = escapeHtml(item.name);
-        const safeDesc = escapeHtml(item.description);
-        const safeImg = escapeHtml(safeImageUrl(item.image_url));
-        const safeNote = escapeHtml(item.note || '');
-        const safeQty = escapeHtml(item.qty);
-        return `
+    .map((item) => {
+      const safeId = escapeHtml(item.menu_id);
+      const safeName = escapeHtml(item.name);
+      const safeDesc = escapeHtml(item.description);
+      const safeImg = escapeHtml(safeImageUrl(item.image_url));
+      const safeNote = escapeHtml(item.note || '');
+      const safeQty = escapeHtml(item.qty);
+      return `
       <article class="cart-item" data-menu-id="${safeId}">
         <div class="cart-item__main">
           <img src="${safeImg}" alt="${safeName}" class="cart-item__thumb" width="72" height="72" />
@@ -149,8 +186,7 @@ function renderCart() {
         </div>
       </article>
     `;
-      }
-    )
+    })
     .join('');
 
   renderSummary();
@@ -161,13 +197,19 @@ cartListEl?.addEventListener('click', (event) => {
   if (!btn) return;
   const action = btn.getAttribute('data-action');
   const id = Number(btn.getAttribute('data-id'));
-  const idx = cartItems.findIndex((item) => item.menu_id === id);
+  const idx = cartItems.findIndex((item) => Number(item.menu_id) === id);
   if (idx === -1) return;
 
   if (action === 'inc') {
+    const stock = cartItems[idx].stock;
+    if (stock !== null && stock !== undefined && cartItems[idx].qty + 1 > stock) {
+      showToast(`Only ${stock} available in stock for "${cartItems[idx].name}".`);
+      return;
+    }
     cartItems[idx].qty += 1;
   } else if (action === 'dec') {
-    if (cartItems[idx].qty > 1) {
+    const minOrder = Math.max(1, Number(cartItems[idx].minimum_order) || 1);
+    if (cartItems[idx].qty > minOrder) {
       cartItems[idx].qty -= 1;
     } else {
       const removed = cartItems[idx].name;
@@ -189,7 +231,9 @@ cartListEl?.addEventListener('click', (event) => {
     showToast('Item note saved.');
   }
 
+  invalidatePendingCheckoutKey();
   saveCart(cartItems);
+  void saveCartToSupabase(cartItems);
   renderCart();
 });
 
@@ -198,7 +242,14 @@ cartSearchInput?.addEventListener('input', () => {
   renderCart();
 });
 
-promoForm?.addEventListener('submit', (event) => {
+checkoutBtn?.addEventListener('click', (event) => {
+  if (cartItems.length === 0) {
+    event.preventDefault();
+    showToast('Your cart is empty. Add items from the menu first.');
+  }
+});
+
+promoForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const code = (promoInput?.value || '').trim().toUpperCase();
   if (!code) {
@@ -209,23 +260,27 @@ promoForm?.addEventListener('submit', (event) => {
     return;
   }
 
-  const matched = COUPONS[code];
-  if (!matched) {
-    showToast('Invalid promo code. Try MOJO10 or TUMPENG50.');
-    return;
+  const { subtotal } = calculateTotals(cartItems, null);
+  const submitBtn = promoForm.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    const res = await validateCouponCode(code, subtotal);
+    if (!res.valid || !res.coupon) {
+      showToast(res.message || 'Invalid promo code.');
+      return;
+    }
+    activeCoupon = res.coupon;
+    saveCoupon(res.coupon);
+    renderSummary();
+    showToast(res.message || `Promo code ${code} applied!`);
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
   }
-
-  activeCoupon = matched;
-  saveCoupon(code);
-  renderSummary();
-  showToast(`Promo code ${code} applied!`);
-});
-
-restoreSampleBtn?.addEventListener('click', () => {
-  cartItems = DEFAULT_SAMPLE_CART.map((item) => ({ ...item }));
-  saveCart(cartItems);
-  renderCart();
-  showToast('Sample catering items loaded.');
 });
 
 renderCart();
+
+void syncCartFromSupabase().then((syncedItems) => {
+  cartItems = syncedItems;
+  renderCart();
+});
