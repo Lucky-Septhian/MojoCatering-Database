@@ -11,8 +11,11 @@ import { requireAuth, signOutUser } from './lib/authGuard.js';
 import { escapeCsvCell, escapeHtml, safeImageUrl } from './lib/sanitize.js';
 import {
   fetchAdminOrders,
+  fetchAdminReservations,
   fetchSalesReports,
+  getPaymentProofSignedUrl,
   updateAdminOrder,
+  updateAdminReservationStatus,
 } from './data/supabaseStore.js';
 
 const adminPage = document.body.getAttribute('data-admin-page') || 'dashboard';
@@ -277,10 +280,15 @@ if (adminPage === 'orders') {
       return matchStatus && matchQ;
     });
 
+    const courierOptions = COURIERS.includes('Unassigned') ? COURIERS : ['Unassigned', ...COURIERS];
+
     tbody.innerHTML = filtered
       .map(
         (o) => {
           const safeOrderId = escapeHtml(o.order_id);
+          const proofHtml = o.proof_image
+            ? `<div style="margin-top:6px;"><button type="button" class="btn-admin-outline" style="padding:4px 8px;font-size:11px;" data-proof-path="${escapeHtml(o.proof_image)}">View Proof</button></div>`
+            : '';
           return `
         <tr>
           <td><strong>${safeOrderId}</strong></td>
@@ -291,18 +299,20 @@ if (adminPage === 'orders') {
             <select class="table-select" data-pay-order="${safeOrderId}">
               <option value="Pending" ${o.payment_status === 'Pending' ? 'selected' : ''}>Pending</option>
               <option value="Paid" ${o.payment_status === 'Paid' ? 'selected' : ''}>Paid</option>
+              <option value="Rejected" ${o.payment_status === 'Rejected' ? 'selected' : ''}>Rejected</option>
             </select>
+            ${proofHtml}
           </td>
           <td>
             <select class="table-select" data-status-order="${safeOrderId}">
-              ${['Pending', 'Preparing', 'On Delivery', 'Completed']
+              ${['Pending', 'Paid', 'Preparing', 'On Delivery', 'Completed', 'Cancelled']
                 .map((st) => `<option value="${escapeHtml(st)}" ${o.order_status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`)
                 .join('')}
             </select>
           </td>
           <td>
             <select class="table-select" data-courier-order="${safeOrderId}">
-              ${COURIERS.map((c) => `<option value="${escapeHtml(c)}" ${o.courier === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              ${courierOptions.map((c) => `<option value="${escapeHtml(c)}" ${o.courier === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
             </select>
           </td>
         </tr>
@@ -312,29 +322,88 @@ if (adminPage === 'orders') {
       .join('');
   }
 
+  tbody?.addEventListener('click', async (e) => {
+    const proofBtn = e.target.closest?.('[data-proof-path]');
+    if (!proofBtn) return;
+    const proofPath = proofBtn.getAttribute('data-proof-path');
+    if (!proofPath) return;
+
+    proofBtn.disabled = true;
+    const res = await getPaymentProofSignedUrl(proofPath);
+    proofBtn.disabled = false;
+
+    if (!res.ok || !res.url) {
+      showToast(res.error || 'Unable to open payment proof.');
+      return;
+    }
+    window.open(res.url, '_blank', 'noopener,noreferrer');
+  });
+
   tbody?.addEventListener('change', async (e) => {
     const payId = e.target.getAttribute('data-pay-order');
     const stId = e.target.getAttribute('data-status-order');
     const cId = e.target.getAttribute('data-courier-order');
+    const nextVal = e.target.value;
+    const prevOrders = orders;
 
     if (payId) {
-      orders = orders.map((o) => (o.order_id === payId ? { ...o, payment_status: e.target.value } : o));
+      const target = orders.find((o) => o.order_id === payId);
+      orders = orders.map((o) => {
+        if (o.order_id !== payId) return o;
+        const syncedOrderStatus =
+          nextVal === 'Paid' && o.order_status === 'Pending' ? 'Paid' : o.order_status;
+        return { ...o, payment_status: nextVal, order_status: syncedOrderStatus };
+      });
+      if (target?.db_order_id) {
+        const res = await updateAdminOrder(target, 'payment_status', nextVal);
+        if (!res?.ok) {
+          orders = prevOrders;
+          renderOrders();
+          showToast(res?.error || 'Supabase payment update failed.');
+          return;
+        }
+      }
       saveAdminOrders(orders);
-      const changed = orders.find((o) => o.order_id === payId);
-      const synced = changed ? await updateAdminOrder(changed, 'payment_status', e.target.value) : false;
-      showToast(synced || !changed?.db_order_id ? `Payment for ${payId} set to ${e.target.value}.` : 'Saved locally; Supabase payment policy blocked the update.');
+      renderOrders();
+      showToast(`Payment for ${payId} set to ${nextVal}.`);
     } else if (stId) {
-      orders = orders.map((o) => (o.order_id === stId ? { ...o, order_status: e.target.value } : o));
+      const target = orders.find((o) => o.order_id === stId);
+      orders = orders.map((o) => (o.order_id === stId ? { ...o, order_status: nextVal } : o));
+      if (target?.db_order_id) {
+        const res = await updateAdminOrder(target, 'order_status', nextVal);
+        if (!res?.ok) {
+          orders = prevOrders;
+          renderOrders();
+          showToast(res?.error || 'Supabase order update failed.');
+          return;
+        }
+      }
       saveAdminOrders(orders);
-      const changed = orders.find((o) => o.order_id === stId);
-      const synced = changed ? await updateAdminOrder(changed, 'order_status', e.target.value) : false;
-      showToast(synced || !changed?.db_order_id ? `Order ${stId} updated to ${e.target.value}.` : 'Saved locally; Supabase order policy blocked the update.');
+      showToast(`Order ${stId} updated to ${nextVal}.`);
     } else if (cId) {
-      orders = orders.map((o) => (o.order_id === cId ? { ...o, courier: e.target.value } : o));
+      const target = orders.find((o) => o.order_id === cId);
+      orders = orders.map((o) => (o.order_id === cId ? { ...o, courier: nextVal } : o));
+      if (target?.db_order_id) {
+        const res = await updateAdminOrder(target, 'courier', nextVal);
+        if (!res?.ok) {
+          orders = prevOrders;
+          renderOrders();
+          showToast(res?.error || 'Supabase delivery assignment failed.');
+          return;
+        }
+        orders = orders.map((o) =>
+          o.order_id === cId
+            ? {
+                ...o,
+                courier: res.courier_name || nextVal,
+                delivery_id: res.delivery_id ?? o.delivery_id,
+                courier_id: res.courier_id !== undefined ? res.courier_id : o.courier_id,
+              }
+            : o
+        );
+      }
       saveAdminOrders(orders);
-      const changed = orders.find((o) => o.order_id === cId);
-      const synced = changed ? await updateAdminOrder(changed, 'courier', e.target.value) : false;
-      showToast(synced || !changed?.db_order_id ? `Courier ${e.target.value} assigned to ${cId}.` : 'Saved locally; Supabase delivery policy blocked the update.');
+      showToast(`Courier ${nextVal} assigned to ${cId}.`);
     }
   });
 
@@ -452,6 +521,107 @@ if (adminPage === 'settings') {
   settingsForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     showToast('Store settings saved!');
+  });
+}
+
+/* ==========================================================================
+   PAGE 7: Admin Reservations (reservations.html)
+   ========================================================================== */
+if (adminPage === 'reservations') {
+  let reservations = [];
+  const tbody = document.getElementById('adminReservationsBody');
+  const searchInput = document.getElementById('adminSearchInput');
+  const statusFilter = document.getElementById('reservationStatusFilter');
+
+  function renderReservations(errorMsg = '') {
+    if (!tbody) return;
+    if (errorMsg) {
+      tbody.innerHTML = `<tr><td colspan="7" style="color:#b91c1c;">${escapeHtml(errorMsg)}</td></tr>`;
+      return;
+    }
+
+    const q = (searchInput?.value || '').trim().toLowerCase();
+    const sf = statusFilter?.value || 'All';
+
+    const filtered = reservations.filter((r) => {
+      const matchStatus = sf === 'All' || r.reservation_status === sf;
+      const matchQ =
+        !q ||
+        String(r.reservation_code || '').toLowerCase().includes(q) ||
+        String(r.customer_name || '').toLowerCase().includes(q) ||
+        String(r.package_name || '').toLowerCase().includes(q) ||
+        String(r.occasion || '').toLowerCase().includes(q);
+      return matchStatus && matchQ;
+    });
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="color:#6b7280;">No catering reservations match this filter.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered
+      .map((r) => {
+        const safeId = escapeHtml(String(r.reservation_id));
+        const contactLine = r.customer_phone || r.customer_email || '-';
+        const notesLine = r.special_notes
+          ? `<br /><span style="font-size:11px;color:#6b7280;">Note: ${escapeHtml(r.special_notes)}</span>`
+          : '';
+        return `
+        <tr>
+          <td><strong>${escapeHtml(r.reservation_code || `#${r.reservation_id}`)}</strong></td>
+          <td>${escapeHtml(r.customer_name)}<br /><span style="font-size:11px;color:#6b7280;">${escapeHtml(contactLine)}</span></td>
+          <td>${escapeHtml(r.package_name)}<br /><span style="font-size:11px;color:#6b7280;">${escapeHtml(r.occasion || '-')}</span>${notesLine}</td>
+          <td>${escapeHtml(r.event_date)}<br /><span style="font-size:11px;color:#6b7280;">${escapeHtml(String(r.event_time || '').slice(0, 5))}</span></td>
+          <td>${escapeHtml(String(r.guest_count))} pax</td>
+          <td>${escapeHtml(formatRp(r.total_amount || 0))}</td>
+          <td>
+            <select class="table-select" data-res-status="${safeId}">
+              ${['Pending', 'Confirmed', 'Completed', 'Cancelled']
+                .map(
+                  (st) =>
+                    `<option value="${escapeHtml(st)}" ${r.reservation_status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`
+                )
+                .join('')}
+            </select>
+          </td>
+        </tr>
+      `;
+      })
+      .join('');
+  }
+
+  tbody?.addEventListener('change', async (e) => {
+    const resId = e.target.getAttribute('data-res-status');
+    if (!resId) return;
+    const nextStatus = e.target.value;
+    const prevReservations = reservations;
+    reservations = reservations.map((r) =>
+      String(r.reservation_id) === String(resId)
+        ? { ...r, reservation_status: nextStatus }
+        : r
+    );
+
+    const result = await updateAdminReservationStatus(Number(resId), nextStatus);
+    if (!result.ok) {
+      reservations = prevReservations;
+      renderReservations();
+      showToast(result.error || 'Failed to update reservation status.');
+      return;
+    }
+
+    showToast(`Reservation #${resId} updated to ${nextStatus}.`);
+  });
+
+  searchInput?.addEventListener('input', () => renderReservations());
+  statusFilter?.addEventListener('change', () => renderReservations());
+
+  void fetchAdminReservations().then((res) => {
+    if (!res.ok) {
+      renderReservations(res.error || 'Unable to load reservations.');
+      return;
+    }
+    reservations = res.data || [];
+    renderReservations();
   });
 }
 }

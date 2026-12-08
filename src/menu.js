@@ -1,4 +1,5 @@
 import { fetchMenuCatalog } from './data/menuApi.js';
+import { saveCartToSupabase } from './data/supabaseStore.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
 
 /* DOM Elements */
@@ -65,19 +66,26 @@ function addToCart(item) {
   }
 
   const cart = getCart();
-  const existing = cart.find((entry) => entry.menu_id === item.menu_id);
+  const existing = cart.find((entry) => Number(entry.menu_id) === Number(item.menu_id));
   if (existing) {
     existing.qty += 1;
+    existing.price = item.price;
+    existing.description = item.description || existing.description || '';
+    existing.image_url = item.image_url || existing.image_url || '';
   } else {
     cart.push({
       menu_id: item.menu_id,
       name: item.name,
+      description: item.description || '',
       price: item.price,
       price_label: item.price_label,
+      image_url: item.image_url || '',
       qty: 1,
+      note: '',
     });
   }
   localStorage.setItem('mojoCart', JSON.stringify(cart));
+  void saveCartToSupabase(cart);
   syncCartBadge();
   const total = cart.reduce((sum, entry) => sum + entry.qty, 0);
   showToast(`Added "${item.name}" to cart (${total} item${total > 1 ? 's' : ''})`);

@@ -1,5 +1,4 @@
 import {
-  COUPONS,
   calculateTotals,
   formatRp,
   loadCart,
@@ -7,8 +6,13 @@ import {
   saveCart,
   saveCoupon,
 } from './data/cartStore.js';
+import {
+  createOrderBundle,
+  saveCartToSupabase,
+  syncCartFromSupabase,
+  validateCouponCode,
+} from './data/supabaseStore.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
-import { createOrderBundle, getDefaultCheckoutDetails } from './data/supabaseStore.js';
 
 const methodCards = Array.from(document.querySelectorAll('[data-method-card]'));
 const methodInputs = Array.from(document.querySelectorAll('input[name="payment_method"]'));
@@ -29,15 +33,26 @@ const promoStatus = document.getElementById('promoStatus');
 const paymentErrorEl = document.getElementById('paymentError');
 const payNowBtn = document.getElementById('payNowBtn');
 
-const payModalBackdrop = document.getElementById('payModalBackdrop');
-const payModalRef = document.getElementById('payModalRef');
-const payModalBody = document.getElementById('payModalBody');
 const toastEl = document.getElementById('actionToast');
 
-let cartItems = loadCart({ seedIfEmpty: true });
+let cartItems = loadCart({ seedIfEmpty: false });
 let activeCoupon = loadCoupon();
 let selectedMethod = '';
 let toastTimer = null;
+
+function readStoredJson(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+let pendingCheckout = readStoredJson('mojoPendingCheckout');
+let existingActiveOrder = readStoredJson('mojoActivePayment');
+if (existingActiveOrder && existingActiveOrder.order_status !== 'Pending') {
+  existingActiveOrder = null;
+}
 
 function showToast(message) {
   if (!toastEl) return;
@@ -49,22 +64,62 @@ function showToast(message) {
   }, 2500);
 }
 
+function showPaymentError(message) {
+  if (!paymentErrorEl) return;
+  paymentErrorEl.textContent = message;
+  paymentErrorEl.hidden = false;
+}
+
 initNavbar({ onToast: showToast });
 
+function getEffectiveItems() {
+  if (cartItems.length > 0) return cartItems;
+  if (existingActiveOrder && Array.isArray(existingActiveOrder.items)) {
+    return existingActiveOrder.items.map((item) => ({
+      menu_id: Number(item.menu_id),
+      name: item.name,
+      price: Number(item.price ?? item.unit_price),
+      qty: Number(item.qty ?? item.quantity),
+      note: item.note || '',
+    }));
+  }
+  return [];
+}
+
 function renderSummary() {
-  const { totalItems, subtotal, deliveryFee, tax, discount, total } =
-    calculateTotals(cartItems, activeCoupon);
+  const effectiveItems = getEffectiveItems();
+  const hasPendingOrder = Boolean(existingActiveOrder?.db_order_id || existingActiveOrder?.order_code);
+  const hasCheckoutDetails = Boolean(
+    pendingCheckout?.is_custom &&
+      pendingCheckout?.address?.recipient_name &&
+      pendingCheckout?.address?.street_address
+  );
+
+  const preCheck = calculateTotals(effectiveItems, null);
+  if (
+    activeCoupon &&
+    preCheck.subtotal < Math.max(0, Number(activeCoupon.minimum_purchase) || 0)
+  ) {
+    activeCoupon = null;
+    saveCoupon('');
+    if (promoInput) promoInput.value = '';
+  }
+
+  const totals =
+    cartItems.length === 0 && hasPendingOrder && existingActiveOrder?.totals
+      ? existingActiveOrder.totals
+      : calculateTotals(effectiveItems, activeCoupon);
 
   if (payTotalItemsEl) {
-    payTotalItemsEl.textContent = `${totalItems} Item${totalItems === 1 ? '' : 's'}`;
+    payTotalItemsEl.textContent = `${totals.totalItems} Item${totals.totalItems === 1 ? '' : 's'}`;
   }
-  if (paySubtotalEl) paySubtotalEl.textContent = formatRp(subtotal);
-  if (payDeliveryEl) payDeliveryEl.textContent = formatRp(deliveryFee);
-  if (payTaxEl) payTaxEl.textContent = formatRp(tax);
+  if (paySubtotalEl) paySubtotalEl.textContent = formatRp(totals.subtotal);
+  if (payDeliveryEl) payDeliveryEl.textContent = formatRp(totals.deliveryFee);
+  if (payTaxEl) payTaxEl.textContent = formatRp(totals.tax);
   if (payDiscountEl) {
-    payDiscountEl.textContent = discount > 0 ? `- ${formatRp(discount)}` : '-';
+    payDiscountEl.textContent = totals.discount > 0 ? `- ${formatRp(totals.discount)}` : '-';
   }
-  if (payTotalEl) payTotalEl.textContent = formatRp(total);
+  if (payTotalEl) payTotalEl.textContent = formatRp(totals.total);
 
   if (promoStatus) {
     promoStatus.textContent = activeCoupon
@@ -75,7 +130,20 @@ function renderSummary() {
     promoInput.value = activeCoupon.code;
   }
 
-  return { totalItems, subtotal, deliveryFee, tax, discount, total };
+  if (payNowBtn) {
+    if (effectiveItems.length === 0) {
+      payNowBtn.disabled = true;
+      showPaymentError('Your cart is empty. Please add items and complete checkout first.');
+    } else if (!hasCheckoutDetails && !hasPendingOrder) {
+      payNowBtn.disabled = false;
+      showPaymentError('Please complete your delivery address and schedule in Checkout before paying.');
+    } else {
+      payNowBtn.disabled = false;
+      if (paymentErrorEl) paymentErrorEl.hidden = true;
+    }
+  }
+
+  return totals;
 }
 
 function updateMethodUI(method) {
@@ -99,14 +167,10 @@ methodInputs.forEach((input) => {
   });
 });
 
-// Pre-select method if user came from checkout.html with a chosen method
-try {
-  const pending = JSON.parse(localStorage.getItem('mojoPendingCheckout') || 'null');
-  if (pending?.payment_method) {
-    updateMethodUI(pending.payment_method);
-  }
-} catch {
-  // leave unselected (default Figma screenshot 1 state)
+if (pendingCheckout?.payment_method) {
+  updateMethodUI(pendingCheckout.payment_method);
+} else if (existingActiveOrder?.payment_method) {
+  updateMethodUI(existingActiveOrder.payment_method);
 }
 
 copyAccountBtn?.addEventListener('click', async () => {
@@ -119,7 +183,7 @@ copyAccountBtn?.addEventListener('click', async () => {
   }
 });
 
-promoForm?.addEventListener('submit', (event) => {
+promoForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const code = (promoInput?.value || '').trim().toUpperCase();
   if (!code) {
@@ -130,88 +194,106 @@ promoForm?.addEventListener('submit', (event) => {
     return;
   }
 
-  const matched = COUPONS[code];
-  if (!matched) {
-    showToast('Invalid promo code. Try MOJO10 or TUMPENG50.');
-    return;
+  const effectiveItems = getEffectiveItems();
+  const { subtotal } = calculateTotals(effectiveItems, null);
+  const submitBtn = promoForm.querySelector('button[type="submit"]');
+  if (submitBtn) submitBtn.disabled = true;
+  try {
+    const res = await validateCouponCode(code, subtotal);
+    if (!res.valid || !res.coupon) {
+      showToast(res.message || 'Invalid promo code.');
+      return;
+    }
+    activeCoupon = res.coupon;
+    saveCoupon(res.coupon);
+    renderSummary();
+    showToast(res.message || `Promo code ${code} applied!`);
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
   }
-
-  activeCoupon = matched;
-  saveCoupon(code);
-  renderSummary();
-  showToast(`Promo code ${code} applied!`);
 });
 
 payNowBtn?.addEventListener('click', async () => {
-  if (!selectedMethod) {
-    if (paymentErrorEl) {
-      paymentErrorEl.textContent = 'Please select a payment method first.';
-      paymentErrorEl.hidden = false;
-    }
-    return;
-  }
-
-  let pendingCheckout = null;
-  try {
-    pendingCheckout = JSON.parse(localStorage.getItem('mojoPendingCheckout') || 'null');
-  } catch (error) {
-    console.warn('Unable to read checkout details.', error);
-  }
+  pendingCheckout = readStoredJson('mojoPendingCheckout');
+  const effectiveItems = getEffectiveItems();
+  const hasPendingOrder = Boolean(existingActiveOrder?.db_order_id || existingActiveOrder?.order_code);
   const hasExplicitCheckout = Boolean(
     pendingCheckout?.is_custom &&
       pendingCheckout?.address?.recipient_name &&
       pendingCheckout?.address?.street_address
   );
-  const resolvedCheckout = getDefaultCheckoutDetails({
-    existing: pendingCheckout,
-    paymentMethod: selectedMethod,
-  });
-  try {
-    localStorage.setItem('mojoPendingCheckout', JSON.stringify(resolvedCheckout));
-  } catch {
-    // ignore storage errors
+
+  if (effectiveItems.length === 0) {
+    showPaymentError('Your cart is empty. Please return to the menu first.');
+    return;
+  }
+  if (!hasExplicitCheckout && !hasPendingOrder) {
+    showPaymentError('Delivery details are missing. Redirecting to Checkout...');
+    window.setTimeout(() => {
+      window.location.href = '/customer/checkout.html';
+    }, 900);
+    return;
+  }
+  if (!selectedMethod) {
+    showPaymentError('Please select a payment method first.');
+    return;
   }
 
+  const checkoutSource = hasExplicitCheckout ? pendingCheckout : existingActiveOrder;
+  const idempotencyKey =
+    pendingCheckout?.idempotency_key ||
+    existingActiveOrder?.idempotency_key ||
+    `IDEM-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
   const totals = renderSummary();
-  const order_code = `ORD-DEMO-${Date.now()}`;
+  const orderCode =
+    existingActiveOrder?.order_code ||
+    `ORD-${Date.now()}`;
 
   payNowBtn.disabled = true;
   const result = await createOrderBundle({
-    orderCode: order_code,
-    checkout: hasExplicitCheckout ? resolvedCheckout : { ...resolvedCheckout, address: null },
+    orderCode,
+    idempotencyKey,
+    checkout: checkoutSource,
     paymentMethod: selectedMethod,
-    items: cartItems,
+    items: effectiveItems,
     totals,
-    couponCode: activeCoupon?.code || null,
+    couponCode: activeCoupon?.code || existingActiveOrder?.coupon_code || null,
   });
-  if (!result.saved) {
-    if (paymentErrorEl) {
-      paymentErrorEl.textContent = 'Unable to save this order. Please check available storage and try again.';
-      paymentErrorEl.hidden = false;
-    }
+
+  if (!result.saved || !result.data) {
+    showPaymentError(result.error || 'Unable to save this order. Please try again.');
     payNowBtn.disabled = false;
     return;
   }
-  const pendingPayment = {
+
+  const activePaymentPayload = {
     ...result.data,
-    order_code,
     payment_method: selectedMethod,
-    coupon_code: activeCoupon?.code || null,
-    totals,
-    items: cartItems,
-    created_at: new Date().toISOString(),
+    idempotency_key: idempotencyKey,
+    created_at: result.data.created_at || new Date().toISOString(),
   };
+
   try {
-    localStorage.setItem('mojoActivePayment', JSON.stringify(pendingPayment));
+    localStorage.setItem('mojoActivePayment', JSON.stringify(activePaymentPayload));
+    if (pendingCheckout) {
+      localStorage.setItem(
+        'mojoPendingCheckout',
+        JSON.stringify({ ...pendingCheckout, idempotency_key: idempotencyKey })
+      );
+    }
   } catch (error) {
     console.warn('Unable to save active payment locally.', error);
-    if (paymentErrorEl) {
-      paymentErrorEl.textContent = 'The order was saved, but payment details could not be stored on this device.';
-      paymentErrorEl.hidden = false;
-    }
+    showPaymentError('The order was saved, but payment details could not be stored on this device.');
     payNowBtn.disabled = false;
     return;
   }
+
+  // Clear cart once order is created so returning/re-paying does not leave stale cart items
+  saveCart([]);
+  saveCoupon('');
+  void saveCartToSupabase([]);
+  syncCartBadge();
 
   if (selectedMethod === 'QRIS') {
     window.location.href = '/customer/payment-qris.html';
@@ -223,12 +305,17 @@ payNowBtn?.addEventListener('click', async () => {
     return;
   }
 
-  // Cash on Delivery: finalize immediately with confirmation modal
-  saveCart([]);
-  saveCoupon('');
-  syncCartBadge();
-  if (result.source === 'local') showToast('Order saved on this device. Sign in to sync it with Supabase.');
-  window.location.href = '/customer/order-success.html';
+  // Cash on Delivery: clear pending checkout and go to confirmation
+  localStorage.removeItem('mojoPendingCheckout');
+  if (result.source === 'local') {
+    showToast('Order saved on this device. Sign in to sync it with Supabase.');
+  }
+  window.location.href = `/customer/order-success.html?order=${encodeURIComponent(activePaymentPayload.order_code)}`;
 });
 
 renderSummary();
+
+void syncCartFromSupabase().then((syncedItems) => {
+  cartItems = syncedItems;
+  renderSummary();
+});

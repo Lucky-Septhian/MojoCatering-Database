@@ -1,11 +1,12 @@
 /**
- * Shared Cart & Coupon Store (localStorage-backed)
+ * Shared Cart & Coupon Store (localStorage + Supabase synced)
  * Mirrors PostgreSQL `cart`, `cart_item`, `coupon`, `orders`, `order_item`,
  * `address`, and `payment` structures.
  */
 
 export const CART_STORAGE_KEY = 'mojoCart';
 export const COUPON_STORAGE_KEY = 'mojoCoupon';
+export const COUPON_OBJ_STORAGE_KEY = 'mojoCouponData';
 export const DELIVERY_FEE = 40000;
 export const TAX_RATE = 0.1;
 
@@ -15,6 +16,7 @@ export const COUPONS = {
     code: 'MOJO10',
     type: 'percent',
     value: 10,
+    minimum_purchase: 100000,
     label: '10% Off (MOJO10)',
   },
   TUMPENG50: {
@@ -22,56 +24,86 @@ export const COUPONS = {
     code: 'TUMPENG50',
     type: 'fixed',
     value: 50000,
+    minimum_purchase: 400000,
     label: 'Rp 50.000 Off (TUMPENG50)',
+  },
+  HEMAT25K: {
+    coupon_id: 3,
+    code: 'HEMAT25K',
+    type: 'fixed',
+    value: 25000,
+    minimum_purchase: 150000,
+    label: 'Rp 25.000 Off (HEMAT25K)',
+  },
+  PROMO15: {
+    coupon_id: 4,
+    code: 'PROMO15',
+    type: 'percent',
+    value: 15,
+    minimum_purchase: 250000,
+    label: '15% Off (PROMO15)',
   },
 };
 
 export const DEFAULT_SAMPLE_CART = [
   {
-    menu_id: 1,
-    name: 'Tumpeng Nusantara Packages',
-    description: 'Deluxe Tumpeng with all components',
-    price: 500000,
+    menu_id: 6,
+    name: 'Tumpeng Nusantara',
+    description: 'Traditional Indonesian yellow rice platter with assorted side dishes',
+    price: 60000,
     qty: 1,
     note: '',
     image_url: '/images/menu-tumpeng-nusantara-78e0a6.png',
+    stock: 20,
+    minimum_order: 1,
   },
   {
-    menu_id: 2,
+    menu_id: 7,
     name: 'Nasi Kuning Box',
     description:
-      'Classic Indonesian nasi kuning served with a selection of traditional Indonesian side dishes.',
-    price: 200000,
-    qty: 5,
-    note: '',
-    image_url: '/images/menu-nasi-kuning-box.png',
-  },
-  {
-    menu_id: 3,
-    name: 'Sate Komoh',
-    description: 'Marinated beef satay served with aromatic Indonesian spices.',
-    price: 20000,
-    qty: 2,
-    note: '',
-    image_url: '/images/menu-sate-komoh-3ab00e.png',
-  },
-  {
-    menu_id: 4,
-    name: 'Ayam Bumbu Rujak',
-    description: 'Chicken simmered in a sweet, spicy coconut-based Indonesian spice sauce.',
-    price: 60000,
-    qty: 4,
-    note: '',
-    image_url: '/images/menu-ayam-bumbu-rujak-311d77.png',
-  },
-  {
-    menu_id: 5,
-    name: 'Telur Bali',
-    description: 'Hard-boiled eggs simmered in a rich sweet and spicy Indonesian chili sauce.',
+      'Convenient yellow rice box served with chicken, noodles, egg, and traditional side dishes.',
     price: 35000,
     qty: 5,
     note: '',
-    image_url: '/images/menu-telur-bali-36911b.png',
+    image_url: '/images/menu-nasi-kuning-box.png',
+    stock: 100,
+    minimum_order: 1,
+  },
+  {
+    menu_id: 14,
+    name: 'Tumpeng Nasi Kuning',
+    description:
+      'Fragrant yellow rice served with savory traditional side dishes for festive celebrations.',
+    price: 150000,
+    qty: 1,
+    note: '',
+    image_url: '/images/menu-tumpeng-nasi-kuning-7a7c79.png',
+    stock: 30,
+    minimum_order: 1,
+  },
+  {
+    menu_id: 15,
+    name: 'Galantine',
+    description:
+      'Tender seasoned meat served with smooth sauce and vegetables for a hearty heritage dish.',
+    price: 50000,
+    qty: 2,
+    note: '',
+    image_url: '/images/menu-galantine-6829a7.png',
+    stock: 40,
+    minimum_order: 1,
+  },
+  {
+    menu_id: 16,
+    name: 'Pastel Tutup',
+    description:
+      'Creamy mashed potato layered over savory filling, baked until golden and comforting.',
+    price: 30000,
+    qty: 2,
+    note: '',
+    image_url: '/images/menu-pastel-tutup-1776f1.png',
+    stock: 30,
+    minimum_order: 1,
   },
 ];
 
@@ -108,18 +140,33 @@ export function loadCart({ seedIfEmpty = false } = {}) {
       }
       return [];
     }
-    return parsed.map((item) => ({
-      menu_id: item.menu_id ?? Date.now(),
-      name: item.name || 'Mojo Kitchen Dish',
-      description: item.description || 'Authentic Indonesian catering dish prepared fresh.',
-      price: Number(item.price) > 0 ? Number(item.price) : 50000,
-      qty: Math.max(1, Number(item.qty) || 1),
-      note: item.note || '',
-      image_url:
-        item.image_url ||
-        FALLBACK_IMAGES[item.name] ||
-        '/images/menu-tumpeng-nusantara-78e0a6.png',
-    }));
+
+    return parsed
+      .filter((item) => {
+        const price = Number(item?.price);
+        return item && Number.isFinite(price) && price > 0;
+      })
+      .map((item) => {
+        const minOrder = Math.max(1, Number(item.minimum_order) || 1);
+        const stock =
+          item.stock !== undefined && item.stock !== null && Number.isFinite(Number(item.stock))
+            ? Number(item.stock)
+            : null;
+        return {
+          menu_id: Number(item.menu_id) || Date.now(),
+          name: item.name || 'Mojo Kitchen Dish',
+          description: item.description || 'Authentic Indonesian catering dish prepared fresh.',
+          price: Number(item.price),
+          qty: Math.max(minOrder, Number(item.qty) || 1),
+          note: item.note || '',
+          image_url:
+            item.image_url ||
+            FALLBACK_IMAGES[item.name] ||
+            '/images/menu-tumpeng-nusantara-78e0a6.png',
+          stock,
+          minimum_order: minOrder,
+        };
+      });
   } catch {
     return seedIfEmpty ? [...DEFAULT_SAMPLE_CART] : [];
   }
@@ -131,6 +178,20 @@ export function saveCart(items) {
 
 export function loadCoupon() {
   try {
+    const rawObj = localStorage.getItem(COUPON_OBJ_STORAGE_KEY);
+    if (rawObj) {
+      const parsed = JSON.parse(rawObj);
+      if (parsed && parsed.code && Number(parsed.value) > 0) {
+        return {
+          coupon_id: parsed.coupon_id ?? null,
+          code: String(parsed.code).toUpperCase(),
+          type: parsed.type === 'percent' ? 'percent' : 'fixed',
+          value: Number(parsed.value),
+          minimum_purchase: Math.max(0, Number(parsed.minimum_purchase) || 0),
+          label: parsed.label || String(parsed.code).toUpperCase(),
+        };
+      }
+    }
     const code = (localStorage.getItem(COUPON_STORAGE_KEY) || '').toUpperCase();
     return COUPONS[code] || null;
   } catch {
@@ -138,12 +199,46 @@ export function loadCoupon() {
   }
 }
 
-export function saveCoupon(code) {
-  if (!code) {
+export function saveCoupon(couponOrCode) {
+  if (!couponOrCode) {
     localStorage.removeItem(COUPON_STORAGE_KEY);
+    localStorage.removeItem(COUPON_OBJ_STORAGE_KEY);
     return;
   }
-  localStorage.setItem(COUPON_STORAGE_KEY, code.toUpperCase());
+  if (typeof couponOrCode === 'string') {
+    const code = couponOrCode.trim().toUpperCase();
+    if (!code) {
+      localStorage.removeItem(COUPON_STORAGE_KEY);
+      localStorage.removeItem(COUPON_OBJ_STORAGE_KEY);
+      return;
+    }
+    localStorage.setItem(COUPON_STORAGE_KEY, code);
+    if (COUPONS[code]) {
+      localStorage.setItem(COUPON_OBJ_STORAGE_KEY, JSON.stringify(COUPONS[code]));
+    } else {
+      localStorage.removeItem(COUPON_OBJ_STORAGE_KEY);
+    }
+    return;
+  }
+  const code = String(couponOrCode.code || couponOrCode.coupon_code || '').trim().toUpperCase();
+  if (!code) {
+    localStorage.removeItem(COUPON_STORAGE_KEY);
+    localStorage.removeItem(COUPON_OBJ_STORAGE_KEY);
+    return;
+  }
+  const normalized = {
+    coupon_id: couponOrCode.coupon_id ?? null,
+    code,
+    type:
+      couponOrCode.type === 'percent' || couponOrCode.discount_type === 'Percentage'
+        ? 'percent'
+        : 'fixed',
+    value: Number(couponOrCode.value ?? couponOrCode.discount_value ?? 0),
+    minimum_purchase: Math.max(0, Number(couponOrCode.minimum_purchase) || 0),
+    label: couponOrCode.label || code,
+  };
+  localStorage.setItem(COUPON_STORAGE_KEY, code);
+  localStorage.setItem(COUPON_OBJ_STORAGE_KEY, JSON.stringify(normalized));
 }
 
 export function calculateTotals(items, coupon) {
@@ -153,7 +248,8 @@ export function calculateTotals(items, coupon) {
   const tax = Math.round((subtotal + deliveryFee) * TAX_RATE);
 
   let discount = 0;
-  if (coupon && subtotal > 0) {
+  const minPurchase = Math.max(0, Number(coupon?.minimum_purchase) || 0);
+  if (coupon && subtotal > 0 && subtotal >= minPurchase) {
     const rawValue = Math.max(0, Number(coupon.value) || 0);
     if (coupon.type === 'percent') {
       const clampedPct = Math.min(100, rawValue);

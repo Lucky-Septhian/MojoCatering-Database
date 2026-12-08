@@ -1,3 +1,5 @@
+import { fetchMenuCatalog } from './data/menuApi.js';
+import { saveCartToSupabase } from './data/supabaseStore.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
 
 const track = document.getElementById('carouselTrack');
@@ -106,26 +108,113 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+const HOMEPAGE_FALLBACK_ITEMS = {
+  14: {
+    menu_id: 14,
+    name: 'Tumpeng Nasi Kuning',
+    description:
+      'Fragrant yellow rice served with savory traditional side dishes for festive celebrations.',
+    price: 150000,
+    image_url: '/images/menu-tumpeng-nasi-kuning-7a7c79.png',
+    stock: 30,
+    minimum_order: 1,
+  },
+  15: {
+    menu_id: 15,
+    name: 'Galantine',
+    description:
+      'Tender seasoned meat served with smooth sauce and vegetables for a hearty heritage dish.',
+    price: 50000,
+    image_url: '/images/menu-galantine-6829a7.png',
+    stock: 40,
+    minimum_order: 1,
+  },
+  16: {
+    menu_id: 16,
+    name: 'Pastel Tutup',
+    description:
+      'Creamy mashed potato layered over savory filling, baked until golden and comforting.',
+    price: 30000,
+    image_url: '/images/menu-pastel-tutup-1776f1.png',
+    stock: 30,
+    minimum_order: 1,
+  },
+};
+
+let activeCatalogMenus = Object.values(HOMEPAGE_FALLBACK_ITEMS);
+
+void fetchMenuCatalog()
+  .then((catalog) => {
+    if (Array.isArray(catalog?.menus) && catalog.menus.length > 0) {
+      activeCatalogMenus = catalog.menus;
+    }
+  })
+  .catch(() => {
+    // keep static fallback items when offline
+  });
+
 addCartButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
-    const item = btn.getAttribute('data-item') || 'Menu item';
-    const price = Number(btn.getAttribute('data-price')) || null;
+    const attrMenuId = Number(btn.getAttribute('data-menu-id'));
+    const attrName = (btn.getAttribute('data-item') || 'Menu item').trim();
+    const attrPrice = Number(btn.getAttribute('data-price')) || null;
+
+    const matched =
+      activeCatalogMenus.find((entry) => entry.menu_id === attrMenuId) ||
+      activeCatalogMenus.find((entry) => entry.name.toLowerCase() === attrName.toLowerCase());
+
+    const menuId = matched?.menu_id || (Number.isInteger(attrMenuId) && attrMenuId > 0 ? attrMenuId : null);
+    const name = matched?.name || attrName;
+    const price = matched ? matched.price : attrPrice;
+    const stock = matched && matched.stock !== undefined ? Number(matched.stock) : 99;
+    const minOrder = matched ? Math.max(1, Number(matched.minimum_order) || 1) : 1;
+
+    if (!menuId || price === null || price <= 0) {
+      showToast('Contact us to confirm the price for this menu.');
+      return;
+    }
+    if (stock <= 0) {
+      showToast(`"${name}" is currently out of stock.`);
+      return;
+    }
+
     let cart = [];
     try {
       cart = JSON.parse(localStorage.getItem('mojoCart') || '[]');
     } catch {
       cart = [];
     }
-    const existing = cart.find((entry) => entry.name === item);
+    const existing = cart.find(
+      (entry) => Number(entry.menu_id) === menuId || entry.name === name
+    );
     if (existing) {
+      if (existing.qty + 1 > stock) {
+        showToast(`Only ${stock} available in stock for "${name}".`);
+        return;
+      }
+      existing.menu_id = menuId;
+      existing.price = price;
+      existing.stock = stock;
+      existing.minimum_order = minOrder;
       existing.qty += 1;
     } else {
-      cart.push({ menu_id: Date.now(), name: item, price, qty: 1 });
+      cart.push({
+        menu_id: menuId,
+        name,
+        description: matched?.description || '',
+        price,
+        image_url: matched?.image_url || '',
+        qty: minOrder,
+        note: '',
+        stock,
+        minimum_order: minOrder,
+      });
     }
     localStorage.setItem('mojoCart', JSON.stringify(cart));
+    void saveCartToSupabase(cart);
     syncCartBadge();
     const total = cart.reduce((sum, entry) => sum + entry.qty, 0);
-    showToast(`Added "${item}" to cart (${total} item${total > 1 ? 's' : ''})`);
+    showToast(`Added "${name}" to cart (${total} item${total > 1 ? 's' : ''})`);
   });
 });
 

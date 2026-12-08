@@ -98,10 +98,10 @@
         <section class="tracking-card" aria-label="Delivery progress">
           <div class="stepper">
             <div class="stepper__line" aria-hidden="true">
-              <div class="stepper__line-fill"></div>
+              <div class="stepper__line-fill" id="stepperFill"></div>
             </div>
 
-            <div class="stepper__step stepper__step--done">
+            <div class="stepper__step stepper__step--done" id="stepReceived">
               <div class="stepper__circle">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <circle cx="12" cy="12" r="9" stroke="#FFFFFF" stroke-width="1.8" />
@@ -111,7 +111,7 @@
               <span class="stepper__label">Order Received</span>
             </div>
 
-            <div class="stepper__step stepper__step--done">
+            <div class="stepper__step stepper__step--done" id="stepPreparing">
               <div class="stepper__circle">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M6 14v4h12v-4M7 14a4 4 0 0 1-.5-7.97A5 5 0 0 1 16 5.5a4 4 0 0 1 1 8.5H7z" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -120,7 +120,7 @@
               <span class="stepper__label">Preparing</span>
             </div>
 
-            <div class="stepper__step stepper__step--active">
+            <div class="stepper__step stepper__step--active" id="stepDelivery">
               <div class="stepper__circle">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="#FFFFFF" />
@@ -129,7 +129,7 @@
               <span class="stepper__label">On Delivery</span>
             </div>
 
-            <div class="stepper__step">
+            <div class="stepper__step" id="stepCompleted">
               <div class="stepper__circle stepper__circle--pending">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                   <path d="M4 20l5-12 7 7-12 5zm9-13l2-3m3 5l3-1m-1 5l2 2" stroke="#1F2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
@@ -170,8 +170,8 @@
               </span>
               <div>
                 <span class="details-row__label">Courier Information</span>
-                <p class="details-row__value">Raka Wijaya</p>
-                <p class="details-row__sub">0812-0000-0101</p>
+                <p class="details-row__value" id="trackingCourierName">Unassigned</p>
+                <p class="details-row__sub" id="trackingCourierPhone">-</p>
               </div>
             </div>
 
@@ -194,35 +194,22 @@
         <section class="tracking-card" aria-labelledby="timelineHeading">
           <h2 class="tracking-card__title" id="timelineHeading">Order Timeline</h2>
 
-          <ul class="timeline-list">
+          <ul class="timeline-list" id="trackingTimeline">
             <li class="timeline-item">
               <div class="timeline-item__top">
                 <span class="timeline-dot" aria-hidden="true"></span>
                 <strong class="timeline-item__title">Order Received</strong>
               </div>
-              <p class="timeline-item__time">April 29, 2026 - 9.00 AM</p>
-            </li>
-
-            <li class="timeline-item">
-              <div class="timeline-item__top">
-                <span class="timeline-dot" aria-hidden="true"></span>
-                <strong class="timeline-item__title">Preparing Your Order</strong>
-              </div>
-              <p class="timeline-item__time">April 29, 2026 - 9.30 AM</p>
-            </li>
-
-            <li class="timeline-item timeline-item--current">
-              <div class="timeline-item__top">
-                <span class="timeline-dot timeline-dot--current" aria-hidden="true"></span>
-                <strong class="timeline-item__title timeline-item__title--green">Out for Delivery</strong>
-              </div>
-              <p class="timeline-item__time">April 29, 2026 - 11.15 AM</p>
+              <p class="timeline-item__time">Loading timeline...</p>
             </li>
           </ul>
         </section>
 
         <!-- Bottom Action Buttons -->
         <div class="tracking-actions">
+          <button type="button" class="btn-tracking btn-tracking--outline" id="cancelOrderBtn" style="border-color:#dc2626;color:#dc2626;" hidden>
+            Cancel Order
+          </button>
           <button type="button" class="btn-tracking btn-tracking--outline" id="contactCourierBtn">
             Contact Courier
           </button>
