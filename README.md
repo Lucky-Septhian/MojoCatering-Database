@@ -15,3 +15,4 @@ Untuk tugas Database Lecture
 npm install
 npm run dev
 ```
+https://mojocateringdatabase.vercel.app/
