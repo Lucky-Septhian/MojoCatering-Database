@@ -52,8 +52,6 @@
             </a>
             <div class="admin-nav__sublist">
               <a href="/admin/orders.html" class="admin-nav__sublink">Transaction</a>
-              <a href="/admin/orders.html?tab=invoices" class="admin-nav__sublink">Invoices</a>
-              <a href="/admin/orders.html?tab=create" class="admin-nav__sublink">Create Invoice</a>
             </div>
 
             <a href="/admin/users.html" class="admin-nav__link">
@@ -121,29 +119,29 @@
               <div class="kpi-card kpi-card--blue">
                 <span class="kpi-card__label">Customers</span>
                 <div class="kpi-card__bottom">
-                  <span class="kpi-card__value">3,781</span>
-                  <span class="kpi-card__trend">+11.01% &#8599;</span>
+                  <span class="kpi-card__value" id="kpiCustomersVal">-</span>
+                  <span class="kpi-card__trend" id="kpiCustomersTrend">Registered</span>
                 </div>
               </div>
               <div class="kpi-card kpi-card--grey">
                 <span class="kpi-card__label">Orders</span>
                 <div class="kpi-card__bottom">
-                  <span class="kpi-card__value" id="kpiOrdersVal">35</span>
-                  <span class="kpi-card__trend">-1.03% &#8599;</span>
+                  <span class="kpi-card__value" id="kpiOrdersVal">-</span>
+                  <span class="kpi-card__trend" id="kpiOrdersTrend">Total orders</span>
                 </div>
               </div>
               <div class="kpi-card kpi-card--grey">
                 <span class="kpi-card__label">Revenue</span>
                 <div class="kpi-card__bottom">
-                  <span class="kpi-card__value">Rp.10+ jt</span>
-                  <span class="kpi-card__trend">+15.03% &#8599;</span>
+                  <span class="kpi-card__value" id="kpiRevenueVal">-</span>
+                  <span class="kpi-card__trend" id="kpiRevenueTrend">Paid orders</span>
                 </div>
               </div>
               <div class="kpi-card kpi-card--lavender">
-                <span class="kpi-card__label">Growth</span>
+                <span class="kpi-card__label">Completion Rate</span>
                 <div class="kpi-card__bottom">
-                  <span class="kpi-card__value">30.1%</span>
-                  <span class="kpi-card__trend">+6.08% &#8599;</span>
+                  <span class="kpi-card__value" id="kpiGrowthVal">-</span>
+                  <span class="kpi-card__trend" id="kpiGrowthTrend">Completed</span>
                 </div>
               </div>
             </div>
@@ -158,36 +156,7 @@
                 </div>
               </div>
 
-              <svg class="chart-svg" viewBox="0 0 560 190" fill="none">
-                <g stroke="#E5E7EB" stroke-width="1">
-                  <line x1="36" y1="20" x2="545" y2="20" />
-                  <line x1="36" y1="56" x2="545" y2="56" />
-                  <line x1="36" y1="92" x2="545" y2="92" />
-                  <line x1="36" y1="128" x2="545" y2="128" />
-                  <line x1="36" y1="164" x2="545" y2="164" />
-                </g>
-                <g fill="#9CA3AF" font-size="10" font-family="Inter, sans-serif">
-                  <text x="16" y="23">4</text>
-                  <text x="16" y="59">3</text>
-                  <text x="16" y="95">2</text>
-                  <text x="16" y="131">1</text>
-                  <text x="16" y="167">0</text>
-                  <text x="36" y="182">Jan</text><text x="86" y="182">Feb</text><text x="136" y="182">Mar</text><text x="186" y="182">Apr</text><text x="236" y="182">May</text><text x="286" y="182">Jun</text><text x="336" y="182">Jul</text><text x="386" y="182">Aug</text><text x="436" y="182">Sep</text><text x="486" y="182">Oct</text><text x="530" y="182">Nov</text>
-                </g>
-                <!-- Revenue line (blue) -->
-                <polyline points="42,92 92,128 142,92 192,56 242,20 292,56 342,128 392,56 442,128 492,92 542,20" stroke="#2563EB" stroke-width="1.8" fill="none" />
-                <!-- Order line (red) -->
-                <polyline points="42,144 92,114 142,92 192,58 242,120 292,50 342,94 392,72 442,118 492,34 542,158" stroke="#EF4444" stroke-width="1.5" fill="none" />
-                <!-- Highlight marker & tooltip at Jul -->
-                <line x1="342" y1="128" x2="342" y2="164" stroke="#6B7280" stroke-dasharray="3 3" />
-                <circle cx="342" cy="128" r="5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
-                <rect x="290" y="42" width="114" height="66" rx="8" fill="#F3F4F6" stroke="#E5E7EB" />
-                <text x="302" y="60" fill="#6B7280" font-size="10" font-family="Inter, sans-serif">Jan, 2026</text>
-                <circle cx="306" cy="76" r="4" fill="#2563EB" />
-                <text x="316" y="80" fill="#111827" font-size="11" font-weight="700" font-family="Inter, sans-serif">Rp1,000,565</text>
-                <circle cx="306" cy="94" r="4" fill="#EF4444" />
-                <text x="316" y="98" fill="#111827" font-size="11" font-weight="700" font-family="Inter, sans-serif">1</text>
-              </svg>
+              <svg class="chart-svg" id="revenueChartSvg" viewBox="0 0 560 190" fill="none"></svg>
             </section>
           </div>
 
@@ -203,7 +172,7 @@
                 <thead>
                   <tr>
                     <th>No</th>
-                    <th>Id Customer</th>
+                    <th>Order ID</th>
                     <th>Customer Name</th>
                     <th>City</th>
                     <th>Order Date</th>

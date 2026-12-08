@@ -17,6 +17,14 @@ function showToast(message) {
 }
 
 function getLatestOrder() {
+  const queryOrder = new URLSearchParams(window.location.search).get('order');
+  if (queryOrder) {
+    return {
+      order_code: queryOrder.trim(),
+      payment_method: '',
+      totals: { totalItems: 0, subtotal: 0, deliveryFee: 0, tax: 0, discount: 0, total: 0 },
+    };
+  }
   try {
     const active = JSON.parse(localStorage.getItem('mojoActivePayment') || 'null');
     if (active?.order_code) return active;
