@@ -84,15 +84,100 @@ function appendLocalOrder(order) {
   return writeLocalArray('mojoOrders', orders);
 }
 
+function formatLocalIsoDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function getDefaultDeliverySchedule() {
+  const now = new Date();
+  const target = new Date(now);
+  if (now.getHours() >= 18) {
+    target.setDate(target.getDate() + 1);
+  }
+  return {
+    delivery_date: formatLocalIsoDate(target),
+    delivery_time: '12:00',
+  };
+}
+
+function parseCityAndPostal(cityZip = '') {
+  const text = String(cityZip || '').trim();
+  const postalMatch = text.match(/\b(\d{5})\b/);
+  const postal_code = postalMatch ? postalMatch[1] : '65112';
+  const cityPart = text.split(',')[0]?.replace(/\b\d{5}\b/g, '').trim();
+  return {
+    city: cityPart || 'Malang',
+    postal_code,
+  };
+}
+
+export function getDefaultCheckoutDetails({ profile = null, existing = null, paymentMethod = '' } = {}) {
+  const savedAddresses = readLocalArray('mojoAddresses');
+  const defaultSaved = savedAddresses.find((addr) => addr?.is_default) || savedAddresses[0] || null;
+  let localProfile = null;
+  try {
+    localProfile = JSON.parse(localStorage.getItem('mojoProfile') || 'null');
+  } catch {
+    localProfile = null;
+  }
+  const storedUserName = (localStorage.getItem('userName') || '').trim();
+  const parsedLocation = parseCityAndPostal(defaultSaved?.city_zip);
+  const defaultSchedule = getDefaultDeliverySchedule();
+  const existingAddr = existing?.address || {};
+
+  const address = {
+    recipient_name:
+      (existingAddr.recipient_name || '').trim() ||
+      (profile?.user_name || '').trim() ||
+      (localProfile?.full_name || '').trim() ||
+      storedUserName ||
+      'Budi Santoso',
+    phone_number:
+      (existingAddr.phone_number || '').trim() ||
+      (profile?.phone || '').trim() ||
+      (localProfile?.phone || '').trim() ||
+      '0812-0000-0001',
+    street_address:
+      (existingAddr.street_address || '').trim() ||
+      (defaultSaved?.street || '').trim() ||
+      'Jl. Melati No. 10, Blok A',
+    city: (existingAddr.city || '').trim() || parsedLocation.city,
+    postal_code: (existingAddr.postal_code || '').trim() || parsedLocation.postal_code,
+  };
+
+  return {
+    address,
+    delivery_date: (existing?.delivery_date || '').trim() || defaultSchedule.delivery_date,
+    delivery_time: (existing?.delivery_time || '').trim() || defaultSchedule.delivery_time,
+    order_notes: (existing?.order_notes || '').trim(),
+    payment_method: paymentMethod || existing?.payment_method || '',
+  };
+}
+
+function normalizeTimeForDb(timeStr) {
+  const value = String(timeStr || '12:00').trim();
+  if (/^\d{2}:\d{2}:\d{2}$/.test(value)) return value;
+  if (/^\d{2}:\d{2}$/.test(value)) return `${value}:00`;
+  return '12:00:00';
+}
+
 export async function createOrderBundle({ orderCode, checkout, paymentMethod, items, totals, couponCode }) {
+  const hasExplicitAddress = Boolean(
+    checkout?.address?.recipient_name && checkout?.address?.street_address
+  );
+  const initialCheckout = getDefaultCheckoutDetails({ existing: checkout, paymentMethod });
+
   const localOrder = {
     order_code: orderCode,
     payment_method: paymentMethod,
     coupon_code: couponCode || null,
-    address: checkout.address,
-    delivery_date: checkout.delivery_date,
-    delivery_time: checkout.delivery_time,
-    order_notes: checkout.order_notes || '',
+    address: initialCheckout.address,
+    delivery_date: initialCheckout.delivery_date,
+    delivery_time: initialCheckout.delivery_time,
+    order_notes: initialCheckout.order_notes || '',
     items: items.map((item) => ({
       menu_id: Number(item.menu_id),
       name: item.name,
@@ -113,6 +198,12 @@ export async function createOrderBundle({ orderCode, checkout, paymentMethod, it
       return { data: localOrder, saved: appendLocalOrder(localOrder), source: 'local' };
     }
 
+    const resolvedCheckout = getDefaultCheckoutDetails({
+      profile,
+      existing: checkout,
+      paymentMethod,
+    });
+
     let couponId = null;
     if (couponCode) {
       const { data: coupon, error: couponError } = await supabase
@@ -125,67 +216,102 @@ export async function createOrderBundle({ orderCode, checkout, paymentMethod, it
       couponId = coupon?.coupon_id || null;
     }
 
-    const menuIds = [...new Set(items.map((item) => Number(item.menu_id)))];
     const { data: catalog, error: catalogError } = await supabase
       .from('menu')
-      .select('menu_id, menu_name, price')
-      .in('menu_id', menuIds);
+      .select('menu_id, menu_name, price');
     if (catalogError) throw catalogError;
-    for (const item of items) {
-      const menu = catalog.find((entry) => entry.menu_id === Number(item.menu_id));
-      if (
-        !menu ||
-        menu.menu_name !== item.name ||
-        Math.abs(Number(menu.price) - Number(item.price)) > 0.01
-      ) {
-        throw new Error(`Cart item ${item.name} no longer matches the current menu catalog.`);
+
+    const normalizeMenuName = (name) =>
+      String(name || '')
+        .trim()
+        .toLowerCase()
+        .replace(/s$/, '');
+
+    const resolvedItems = items.map((item) => {
+      const itemId = Number(item.menu_id);
+      const itemNorm = normalizeMenuName(item.name);
+      const matchedMenu =
+        catalog.find((entry) => entry.menu_id === itemId) ||
+        catalog.find((entry) => normalizeMenuName(entry.menu_name) === itemNorm) ||
+        catalog.find((entry) => itemNorm.includes(normalizeMenuName(entry.menu_name)));
+      if (!matchedMenu) {
+        throw new Error(`Cart item ${item.name} was not found in the Supabase menu catalog.`);
+      }
+      return {
+        menu_id: matchedMenu.menu_id,
+        quantity: Number(item.qty),
+        price: Number(item.price),
+        subtotal: Number(item.price) * Number(item.qty),
+        notes: item.note || null,
+      };
+    });
+
+    let addressId = null;
+    let finalAddress = resolvedCheckout.address;
+
+    if (!hasExplicitAddress) {
+      const { data: existingAddress, error: existingAddrError } = await supabase
+        .from('address')
+        .select('address_id, recipient_name, phone, full_address, city, postal_code')
+        .eq('user_id', profile.user_id)
+        .order('address_id', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (existingAddrError) reportSupabaseFallback('Default address lookup', existingAddrError);
+      if (existingAddress?.address_id) {
+        addressId = existingAddress.address_id;
+        finalAddress = {
+          recipient_name: existingAddress.recipient_name || finalAddress.recipient_name,
+          phone_number: existingAddress.phone || finalAddress.phone_number,
+          street_address: existingAddress.full_address || finalAddress.street_address,
+          city: existingAddress.city || finalAddress.city,
+          postal_code: existingAddress.postal_code || finalAddress.postal_code,
+        };
       }
     }
 
-    const addressPayload = checkout.address;
-    const { data: address, error: addressError } = await supabase
-      .from('address')
-      .insert({
-        user_id: profile.user_id,
-        address_label: 'Rumah',
-        recipient_name: addressPayload.recipient_name,
-        phone: addressPayload.phone_number,
-        full_address: addressPayload.street_address,
-        city: addressPayload.city,
-        postal_code: addressPayload.postal_code,
-      })
-      .select('address_id')
-      .single();
-    if (addressError) throw addressError;
+    if (!addressId) {
+      const { data: insertedAddress, error: addressError } = await supabase
+        .from('address')
+        .insert({
+          user_id: profile.user_id,
+          address_label: 'Rumah',
+          recipient_name: finalAddress.recipient_name,
+          phone: finalAddress.phone_number,
+          full_address: finalAddress.street_address,
+          city: finalAddress.city,
+          postal_code: finalAddress.postal_code,
+        })
+        .select('address_id')
+        .single();
+      if (addressError) throw addressError;
+      addressId = insertedAddress.address_id;
+    }
 
     const { data: order, error: orderError } = await supabase
       .from('orders')
       .insert({
         order_number: orderCode,
         user_id: profile.user_id,
-        address_id: address.address_id,
+        address_id: addressId,
         coupon_id: couponId,
-        delivery_date: checkout.delivery_date,
-        delivery_time: checkout.delivery_time,
+        delivery_date: resolvedCheckout.delivery_date,
+        delivery_time: normalizeTimeForDb(resolvedCheckout.delivery_time),
         subtotal: totals.subtotal,
         delivery_fee: totals.deliveryFee,
         tax_amount: totals.tax,
         discount_amount: totals.discount,
         total_amount: totals.total,
         order_status: 'Pending',
-        order_notes: checkout.order_notes || null,
+        order_notes: resolvedCheckout.order_notes || null,
       })
       .select('order_id, order_number')
       .single();
     if (orderError) throw orderError;
 
-    const lineItems = items.map((item) => ({
+    const lineItems = resolvedItems.map((item) => ({
       order_id: order.order_id,
-      menu_id: Number(item.menu_id),
-      quantity: Number(item.qty),
-      price: Number(item.price),
-      subtotal: Number(item.price) * Number(item.qty),
-      notes: item.note || null,
+      ...item,
     }));
     const { error: itemError } = await supabase.from('order_item').insert(lineItems);
     if (itemError) throw itemError;
@@ -211,6 +337,9 @@ export async function createOrderBundle({ orderCode, checkout, paymentMethod, it
     return {
       data: {
         ...localOrder,
+        address: finalAddress,
+        delivery_date: resolvedCheckout.delivery_date,
+        delivery_time: resolvedCheckout.delivery_time,
         user_id: profile.user_id,
         db_order_id: order.order_id,
         db_payment_id: payment.payment_id,

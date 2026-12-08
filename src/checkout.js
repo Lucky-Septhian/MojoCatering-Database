@@ -7,6 +7,7 @@ import {
   saveCoupon,
 } from './data/cartStore.js';
 import { getSafeUserName, initNavbar, syncCartBadge } from './navbar.js';
+import { getDefaultCheckoutDetails } from './data/supabaseStore.js';
 
 const form = document.getElementById('checkoutForm');
 const checkoutItemsEl = document.getElementById('checkoutItems');
@@ -48,14 +49,40 @@ initNavbar({
 const cartItems = loadCart({ seedIfEmpty: true });
 const activeCoupon = loadCoupon();
 
-// Pre-fill logged-in user name if available
-const storedUserName = localStorage.getItem('userName') ? getSafeUserName('Budi Santoso') : '';
-if (recipientNameInput && storedUserName) {
-  recipientNameInput.value = storedUserName;
+// Pre-fill checkout form with saved/default delivery address & schedule
+let existingCheckout = null;
+try {
+  existingCheckout = JSON.parse(localStorage.getItem('mojoPendingCheckout') || 'null');
+} catch {
+  existingCheckout = null;
 }
+const defaultCheckout = getDefaultCheckoutDetails({ existing: existingCheckout });
+const storedUserName = localStorage.getItem('userName') ? getSafeUserName('Budi Santoso') : '';
 
+if (recipientNameInput && !recipientNameInput.value) {
+  recipientNameInput.value = storedUserName || defaultCheckout.address.recipient_name;
+}
+if (form?.phone_number && !form.phone_number.value) {
+  form.phone_number.value = defaultCheckout.address.phone_number;
+}
+if (form?.street_address && !form.street_address.value) {
+  form.street_address.value = defaultCheckout.address.street_address;
+}
+if (form?.city && !form.city.value) {
+  form.city.value = defaultCheckout.address.city;
+}
+if (form?.postal_code && !form.postal_code.value) {
+  form.postal_code.value = defaultCheckout.address.postal_code;
+}
 if (deliveryDateInput) {
-  deliveryDateInput.min = new Date().toISOString().split('T')[0];
+  const todayIso = new Date().toISOString().split('T')[0];
+  deliveryDateInput.min = todayIso;
+  if (!deliveryDateInput.value) {
+    deliveryDateInput.value = defaultCheckout.delivery_date;
+  }
+}
+if (form?.delivery_time && !form.delivery_time.value) {
+  form.delivery_time.value = defaultCheckout.delivery_time;
 }
 
 function renderSummary() {
@@ -101,31 +128,16 @@ paymentLabels.forEach((label) => {
 form?.addEventListener('submit', (event) => {
   event.preventDefault();
 
-  const recipient_name = form.recipient_name.value.trim();
-  const phone_number = form.phone_number.value.trim();
-  const street_address = form.street_address.value.trim();
-  const city = form.city.value.trim();
-  const postal_code = form.postal_code.value.trim();
-  const delivery_date = form.delivery_date.value;
-  const delivery_time = form.delivery_time.value;
+  const defaults = getDefaultCheckoutDetails({ existing: existingCheckout });
+  const recipient_name = form.recipient_name.value.trim() || defaults.address.recipient_name;
+  const phone_number = form.phone_number.value.trim() || defaults.address.phone_number;
+  const street_address = form.street_address.value.trim() || defaults.address.street_address;
+  const city = form.city.value.trim() || defaults.address.city;
+  const postal_code = form.postal_code.value.trim() || defaults.address.postal_code;
+  const delivery_date = form.delivery_date.value || defaults.delivery_date;
+  const delivery_time = form.delivery_time.value || defaults.delivery_time;
   const order_notes = form.order_notes.value.trim();
   const payment_method = form.payment_method.value;
-
-  if (
-    !recipient_name ||
-    !phone_number ||
-    !street_address ||
-    !city ||
-    !postal_code ||
-    !delivery_date ||
-    !delivery_time
-  ) {
-    if (checkoutErrorEl) {
-      checkoutErrorEl.textContent = 'Please complete all required delivery address and schedule fields.';
-      checkoutErrorEl.hidden = false;
-    }
-    return;
-  }
 
   if (checkoutErrorEl) checkoutErrorEl.hidden = true;
 
@@ -135,6 +147,7 @@ form?.addEventListener('submit', (event) => {
     delivery_time,
     order_notes,
     payment_method,
+    is_custom: true,
   };
 
   try {

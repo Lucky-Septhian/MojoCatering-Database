@@ -8,7 +8,7 @@ import {
   saveCoupon,
 } from './data/cartStore.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
-import { createOrderBundle } from './data/supabaseStore.js';
+import { createOrderBundle, getDefaultCheckoutDetails } from './data/supabaseStore.js';
 
 const methodCards = Array.from(document.querySelectorAll('[data-method-card]'));
 const methodInputs = Array.from(document.querySelectorAll('input[name="payment_method"]'));
@@ -151,18 +151,25 @@ payNowBtn?.addEventListener('click', async () => {
     return;
   }
 
-  let pendingCheckout;
+  let pendingCheckout = null;
   try {
     pendingCheckout = JSON.parse(localStorage.getItem('mojoPendingCheckout') || 'null');
   } catch (error) {
     console.warn('Unable to read checkout details.', error);
   }
-  if (!pendingCheckout?.address) {
-    if (paymentErrorEl) {
-      paymentErrorEl.textContent = 'Please complete your delivery details at checkout before placing the order.';
-      paymentErrorEl.hidden = false;
-    }
-    return;
+  const hasExplicitCheckout = Boolean(
+    pendingCheckout?.is_custom &&
+      pendingCheckout?.address?.recipient_name &&
+      pendingCheckout?.address?.street_address
+  );
+  const resolvedCheckout = getDefaultCheckoutDetails({
+    existing: pendingCheckout,
+    paymentMethod: selectedMethod,
+  });
+  try {
+    localStorage.setItem('mojoPendingCheckout', JSON.stringify(resolvedCheckout));
+  } catch {
+    // ignore storage errors
   }
 
   const totals = renderSummary();
@@ -171,7 +178,7 @@ payNowBtn?.addEventListener('click', async () => {
   payNowBtn.disabled = true;
   const result = await createOrderBundle({
     orderCode: order_code,
-    checkout: pendingCheckout,
+    checkout: hasExplicitCheckout ? resolvedCheckout : { ...resolvedCheckout, address: null },
     paymentMethod: selectedMethod,
     items: cartItems,
     totals,
