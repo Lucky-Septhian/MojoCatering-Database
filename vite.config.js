@@ -40,6 +40,7 @@ export default defineConfig({
         login: resolve(__dirname, 'customer/login.html'),
         forgotPassword: resolve(__dirname, 'customer/forgot-password.html'),
         forgotPasswordSent: resolve(__dirname, 'customer/forgot-password-sent.html'),
+        resetPassword: resolve(__dirname, 'customer/reset-password.html'),
         loginSuccess: resolve(__dirname, 'customer/login-success.html'),
       },
     },

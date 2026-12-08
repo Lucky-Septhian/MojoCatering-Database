@@ -1,5 +1,5 @@
 import { loadCourierJobs, saveCourierJobs } from './data/courierData.js';
-import { getSafeUserName } from './navbar.js';
+import { requireAuth, signOutUser } from './lib/authGuard.js';
 import { fetchCourierJobs, updateCourierDelivery } from './data/supabaseStore.js';
 
 const courierPage = document.body.getAttribute('data-courier-page') || 'dashboard';
@@ -26,34 +26,38 @@ function escapeHtml(value) {
   })[character]);
 }
 
-/* Courier Topbar User Dropdown */
-const courierUserBtn = document.getElementById('courierUserBtn');
-const courierDropdown = document.getElementById('courierDropdown');
-const courierLogoutBtn = document.getElementById('courierLogoutBtn');
-const courierUserNameEl = document.getElementById('courierUserName');
-const dashGreetingName = document.getElementById('dashGreetingName');
+async function initCourier() {
+  const authProfile = await requireAuth({ allowedRoles: ['courier'] });
+  if (!authProfile) return;
 
-const storedCourierName = getSafeUserName('Raka Wijaya');
-if (courierUserNameEl) courierUserNameEl.textContent = storedCourierName;
-if (dashGreetingName) dashGreetingName.textContent = `Welcome back, ${storedCourierName}!`;
+  /* Courier Topbar User Dropdown */
+  const courierUserBtn = document.getElementById('courierUserBtn');
+  const courierDropdown = document.getElementById('courierDropdown');
+  const courierLogoutBtn = document.getElementById('courierLogoutBtn');
+  const courierUserNameEl = document.getElementById('courierUserName');
+  const dashGreetingName = document.getElementById('dashGreetingName');
 
-courierUserBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  if (courierDropdown) courierDropdown.hidden = !courierDropdown.hidden;
-});
+  const storedCourierName = authProfile.user_name || 'Courier';
+  if (courierUserNameEl) courierUserNameEl.textContent = storedCourierName;
+  if (dashGreetingName) dashGreetingName.textContent = `Welcome back, ${storedCourierName}!`;
 
-document.addEventListener('click', (e) => {
-  if (courierDropdown && !courierDropdown.hidden && !courierDropdown.contains(e.target) && !courierUserBtn?.contains(e.target)) {
-    courierDropdown.hidden = true;
-  }
-});
+  courierUserBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (courierDropdown) courierDropdown.hidden = !courierDropdown.hidden;
+  });
 
-courierLogoutBtn?.addEventListener('click', () => {
-  localStorage.setItem('isLoggedIn', 'false');
-  localStorage.removeItem('userRole');
-  localStorage.removeItem('userName');
-  window.location.href = '/customer/login.html';
-});
+  document.addEventListener('click', (e) => {
+    if (courierDropdown && !courierDropdown.hidden && !courierDropdown.contains(e.target) && !courierUserBtn?.contains(e.target)) {
+      courierDropdown.hidden = true;
+    }
+  });
+
+  courierLogoutBtn?.addEventListener('click', async () => {
+    const res = await signOutUser({ redirectTo: '/customer/login.html' });
+    if (!res.ok) {
+      showToast(`Unable to log out: ${res.error?.message || 'Unknown error'}`);
+    }
+  });
 
 let jobs = loadCourierJobs();
 const remoteJobsPromise = fetchCourierJobs();
@@ -297,3 +301,6 @@ if (courierPage === 'completed') {
     renderCompleted();
   });
 }
+}
+
+void initCourier();

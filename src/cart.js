@@ -8,6 +8,7 @@ import {
   saveCart,
   saveCoupon,
 } from './data/cartStore.js';
+import { escapeHtml, safeImageUrl } from './lib/sanitize.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
 
 const cartListEl = document.getElementById('cartList');
@@ -97,50 +98,58 @@ function renderCart() {
   cartEmptyEl.hidden = true;
 
   if (visibleItems.length === 0) {
-    cartListEl.innerHTML = `<p style="padding:24px;color:#6b7280;text-align:center;">No cart items match "${searchQuery}".</p>`;
+    cartListEl.innerHTML = `<p style="padding:24px;color:#6b7280;text-align:center;">No cart items match "${escapeHtml(searchQuery)}".</p>`;
     renderSummary();
     return;
   }
 
   cartListEl.innerHTML = visibleItems
     .map(
-      (item) => `
-      <article class="cart-item" data-menu-id="${item.menu_id}">
+      (item) => {
+        const safeId = escapeHtml(item.menu_id);
+        const safeName = escapeHtml(item.name);
+        const safeDesc = escapeHtml(item.description);
+        const safeImg = escapeHtml(safeImageUrl(item.image_url));
+        const safeNote = escapeHtml(item.note || '');
+        const safeQty = escapeHtml(item.qty);
+        return `
+      <article class="cart-item" data-menu-id="${safeId}">
         <div class="cart-item__main">
-          <img src="${item.image_url}" alt="${item.name}" class="cart-item__thumb" width="72" height="72" />
+          <img src="${safeImg}" alt="${safeName}" class="cart-item__thumb" width="72" height="72" />
           <div class="cart-item__info">
-            <h2 class="cart-item__name">${item.name}</h2>
-            <p class="cart-item__desc">${item.description}</p>
-            ${item.note ? `<p class="cart-item__note-tag">Note: ${item.note}</p>` : ''}
+            <h2 class="cart-item__name">${safeName}</h2>
+            <p class="cart-item__desc">${safeDesc}</p>
+            ${item.note ? `<p class="cart-item__note-tag">Note: ${safeNote}</p>` : ''}
           </div>
           <div class="cart-item__right">
-            <span class="cart-item__price">${formatRp(item.price)},-</span>
+            <span class="cart-item__price">${escapeHtml(formatRp(item.price))},-</span>
             <div class="cart-item__controls">
-              <button type="button" class="icon-action-btn" data-action="remove" data-id="${item.menu_id}" aria-label="Remove ${item.name}" title="Remove item">
+              <button type="button" class="icon-action-btn" data-action="remove" data-id="${safeId}" aria-label="Remove ${safeName}" title="Remove item">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <path d="M3 6h18M8 6V4h8v2m-9 0v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
               </button>
               <span class="control-sep" aria-hidden="true"></span>
-              <button type="button" class="icon-action-btn icon-action-btn--note" data-action="toggle-note" data-id="${item.menu_id}" aria-label="Add note for ${item.name}" title="Add note">
+              <button type="button" class="icon-action-btn icon-action-btn--note" data-action="toggle-note" data-id="${safeId}" aria-label="Add note for ${safeName}" title="Add note">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                   <path d="M4 4h16v16H4V4zm4 4h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                 </svg>
               </button>
               <div class="qty-control">
-                <button type="button" class="qty-btn" data-action="dec" data-id="${item.menu_id}" aria-label="Decrease quantity">&minus;</button>
-                <span class="qty-value">${item.qty}</span>
-                <button type="button" class="qty-btn" data-action="inc" data-id="${item.menu_id}" aria-label="Increase quantity">+</button>
+                <button type="button" class="qty-btn" data-action="dec" data-id="${safeId}" aria-label="Decrease quantity">&minus;</button>
+                <span class="qty-value">${safeQty}</span>
+                <button type="button" class="qty-btn" data-action="inc" data-id="${safeId}" aria-label="Increase quantity">+</button>
               </div>
             </div>
           </div>
         </div>
         <div class="cart-item__note-editor" ${openNoteMenuId === item.menu_id ? '' : 'hidden'}>
-          <input type="text" class="cart-item__note-input" data-note-input="${item.menu_id}" value="${item.note || ''}" placeholder="Add note (e.g. extra sambal, less spicy)..." />
-          <button type="button" class="cart-item__note-save" data-action="save-note" data-id="${item.menu_id}">Save</button>
+          <input type="text" class="cart-item__note-input" data-note-input="${safeId}" value="${safeNote}" placeholder="Add note (e.g. extra sambal, less spicy)..." />
+          <button type="button" class="cart-item__note-save" data-action="save-note" data-id="${safeId}">Save</button>
         </div>
       </article>
-    `
+    `;
+      }
     )
     .join('');
 

@@ -27,16 +27,20 @@ function reportSupabaseFallback(operation, error) {
 export async function getCurrentProfile() {
   if (!supabase) return null;
 
+  const { data: sessionResult, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError || !sessionResult?.session) return null;
+
   const { data: userResult, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
   if (!userResult.user) return null;
 
   const { data, error } = await supabase
     .from('users')
-    .select('user_id, user_name, email, phone, user_role')
+    .select('user_id, user_name, email, phone, user_role, record_status')
     .eq('auth_user_id', userResult.user.id)
     .maybeSingle();
   if (error) throw error;
+  if (!data || data.record_status !== 'Active') return null;
   return data;
 }
 
@@ -44,13 +48,25 @@ export async function saveReservation(reservation) {
   const localReservations = readLocalArray('mojoReservations');
   const localReservation = { ...reservation, user_id: null, storage: 'local' };
 
+  let profile = null;
   try {
-    const profile = await getCurrentProfile();
-    if (!profile || !supabase) {
-      localReservations.push(localReservation);
-      return { data: localReservation, saved: writeLocalArray('mojoReservations', localReservations), source: 'local' };
-    }
+    profile = await getCurrentProfile();
+  } catch (error) {
+    reportSupabaseFallback('Reservation auth check', error);
+    return {
+      data: null,
+      saved: false,
+      error: error instanceof Error ? error.message : 'Unable to verify user session.',
+      source: 'supabase',
+    };
+  }
 
+  if (!profile || !supabase) {
+    localReservations.push(localReservation);
+    return { data: localReservation, saved: writeLocalArray('mojoReservations', localReservations), source: 'local' };
+  }
+
+  try {
     const { data, error } = await supabase
       .from('reservation')
       .insert({
@@ -72,9 +88,13 @@ export async function saveReservation(reservation) {
     if (error) throw error;
     return { data, saved: true, source: 'supabase' };
   } catch (error) {
-    reportSupabaseFallback('Reservation save', error);
-    localReservations.push(localReservation);
-    return { data: localReservation, saved: writeLocalArray('mojoReservations', localReservations), source: 'local' };
+    console.error('Reservation save failed in Supabase:', error);
+    return {
+      data: null,
+      saved: false,
+      error: error instanceof Error ? error.message : 'Unable to save reservation to database.',
+      source: 'supabase',
+    };
   }
 }
 
@@ -192,11 +212,24 @@ export async function createOrderBundle({ orderCode, checkout, paymentMethod, it
     storage: 'local',
   };
 
+  let profile = null;
   try {
-    const profile = await getCurrentProfile();
-    if (!profile || !supabase) {
-      return { data: localOrder, saved: appendLocalOrder(localOrder), source: 'local' };
-    }
+    profile = await getCurrentProfile();
+  } catch (error) {
+    console.error('Order auth check failed:', error);
+    return {
+      data: null,
+      saved: false,
+      error: error instanceof Error ? error.message : 'Unable to verify user session.',
+      source: 'supabase',
+    };
+  }
+
+  if (!profile || !supabase) {
+    return { data: localOrder, saved: appendLocalOrder(localOrder), source: 'local' };
+  }
+
+  try {
 
     const resolvedCheckout = getDefaultCheckoutDetails({
       profile,
@@ -350,8 +383,13 @@ export async function createOrderBundle({ orderCode, checkout, paymentMethod, it
       source: 'supabase',
     };
   } catch (error) {
-    reportSupabaseFallback('Order save', error);
-    return { data: localOrder, saved: appendLocalOrder(localOrder), source: 'local' };
+    console.error('Order save failed in Supabase:', error);
+    return {
+      data: null,
+      saved: false,
+      error: error instanceof Error ? error.message : 'Unable to save order to database.',
+      source: 'supabase',
+    };
   }
 }
 
@@ -371,9 +409,14 @@ export async function updatePaymentRecord(activePayment, values) {
         })
         .eq('payment_id', activePayment.db_payment_id);
       if (error) throw error;
+      updated = { ...updated, synced: true };
     } catch (error) {
-      reportSupabaseFallback('Payment update', error);
-      updated = { ...updated, storage: 'local' };
+      console.error('Payment update failed in Supabase:', error);
+      return {
+        ...activePayment,
+        synced: false,
+        error: error instanceof Error ? error.message : 'Unable to update payment in database.',
+      };
     }
   }
 
@@ -438,24 +481,24 @@ export async function fetchAdminOrders() {
     if (!orders.length) return [];
 
     const ids = orders.map((order) => order.order_id);
-    const userIds = [...new Set(orders.map((order) => order.user_id))];
-    const addressIds = [...new Set(orders.map((order) => order.address_id))];
+    const userIds = [...new Set(orders.map((order) => order.user_id).filter(Boolean))];
+    const addressIds = [...new Set(orders.map((order) => order.address_id).filter(Boolean))];
     const [paymentsResult, itemsResult, deliveriesResult, usersResult, addressesResult] = await Promise.all([
-      supabase.from('payment').select('payment_id, order_id, payment_method, payment_status').in('order_id', ids),
-      supabase.from('order_item').select('order_id, menu_id, quantity').in('order_id', ids),
-      supabase.from('delivery').select('delivery_id, order_id, user_id, delivery_status').in('order_id', ids),
-      supabase.from('users').select('user_id, user_name').in('user_id', userIds),
-      supabase.from('address').select('address_id, city').in('address_id', addressIds),
+      ids.length ? supabase.from('payment').select('payment_id, order_id, payment_method, payment_status').in('order_id', ids) : { data: [], error: null },
+      ids.length ? supabase.from('order_item').select('order_id, menu_id, quantity').in('order_id', ids) : { data: [], error: null },
+      ids.length ? supabase.from('delivery').select('delivery_id, order_id, user_id, delivery_status').in('order_id', ids) : { data: [], error: null },
+      userIds.length ? supabase.from('users').select('user_id, user_name').in('user_id', userIds) : { data: [], error: null },
+      addressIds.length ? supabase.from('address').select('address_id, city').in('address_id', addressIds) : { data: [], error: null },
     ]);
     for (const result of [paymentsResult, itemsResult, deliveriesResult, usersResult, addressesResult]) {
       if (result.error) throw result.error;
     }
 
-    const menuIds = [...new Set(itemsResult.data.map((item) => item.menu_id))];
-    const courierIds = [...new Set(deliveriesResult.data.map((delivery) => delivery.user_id))];
+    const menuIds = [...new Set(itemsResult.data.map((item) => item.menu_id).filter(Boolean))];
+    const courierIds = [...new Set(deliveriesResult.data.map((delivery) => delivery.user_id).filter(Boolean))];
     const [menusResult, couriersResult] = await Promise.all([
-      supabase.from('menu').select('menu_id, menu_name').in('menu_id', menuIds),
-      supabase.from('users').select('user_id, user_name').in('user_id', courierIds),
+      menuIds.length ? supabase.from('menu').select('menu_id, menu_name').in('menu_id', menuIds) : { data: [], error: null },
+      courierIds.length ? supabase.from('users').select('user_id, user_name').in('user_id', courierIds) : { data: [], error: null },
     ]);
     if (menusResult.error) throw menusResult.error;
     if (couriersResult.error) throw couriersResult.error;
@@ -555,27 +598,50 @@ export async function fetchSalesReports() {
 export async function fetchReviews() {
   if (!supabase) return null;
   try {
+    const { data: publicReviews, error: publicError } = await supabase
+      .from('v_public_reviews')
+      .select('review_id, customer_name, menu_ordered, rating, comment, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
+
+    if (!publicError && Array.isArray(publicReviews)) {
+      return publicReviews.map((review) => ({
+        review_id: review.review_id,
+        customer_name: review.customer_name || 'Mojo Kitchen Customer',
+        menu_ordered: review.menu_ordered || '',
+        rating: review.rating,
+        comment: review.comment || '',
+        avatar_url: `/images/avatar-review-${((review.review_id - 1) % 6) + 1}.svg`,
+        created_at: review.created_at,
+      }));
+    }
+
     const profile = await getCurrentProfile();
     if (!profile) return null;
     const { data: reviews, error } = await supabase
       .from('review')
       .select('review_id, order_id, rating, review_comment, created_at')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
     if (error) throw error;
     if (!reviews.length) return [];
 
-    const orderIds = reviews.map((review) => review.order_id);
-    const { data: orders, error: ordersError } = await supabase.from('orders').select('order_id, user_id').in('order_id', orderIds);
+    const orderIds = reviews.map((review) => review.order_id).filter(Boolean);
+    const { data: orders, error: ordersError } = orderIds.length
+      ? await supabase.from('orders').select('order_id, user_id').in('order_id', orderIds)
+      : { data: [], error: null };
     if (ordersError) throw ordersError;
-    const customerIds = [...new Set(orders.map((order) => order.user_id))];
+    const customerIds = [...new Set(orders.map((order) => order.user_id).filter(Boolean))];
     const [usersResult, itemsResult] = await Promise.all([
-      supabase.from('users').select('user_id, user_name').in('user_id', customerIds),
-      supabase.from('order_item').select('order_id, menu_id').in('order_id', orderIds),
+      customerIds.length ? supabase.from('users').select('user_id, user_name').in('user_id', customerIds) : { data: [], error: null },
+      orderIds.length ? supabase.from('order_item').select('order_id, menu_id').in('order_id', orderIds) : { data: [], error: null },
     ]);
     if (usersResult.error) throw usersResult.error;
     if (itemsResult.error) throw itemsResult.error;
-    const menuIds = [...new Set(itemsResult.data.map((item) => item.menu_id))];
-    const { data: menus, error: menusError } = await supabase.from('menu').select('menu_id, menu_name').in('menu_id', menuIds);
+    const menuIds = [...new Set(itemsResult.data.map((item) => item.menu_id).filter(Boolean))];
+    const { data: menus, error: menusError } = menuIds.length
+      ? await supabase.from('menu').select('menu_id, menu_name').in('menu_id', menuIds)
+      : { data: [], error: null };
     if (menusError) throw menusError;
 
     return reviews.map((review) => {
@@ -610,24 +676,28 @@ export async function fetchCourierJobs() {
     if (error) throw error;
     if (!deliveries.length) return [];
 
-    const orderIds = deliveries.map((delivery) => delivery.order_id);
-    const { data: orders, error: ordersError } = await supabase
-      .from('orders')
-      .select('order_id, order_number, user_id, address_id, delivery_date, delivery_time, order_notes')
-      .in('order_id', orderIds);
+    const orderIds = deliveries.map((delivery) => delivery.order_id).filter(Boolean);
+    const { data: orders, error: ordersError } = orderIds.length
+      ? await supabase
+          .from('orders')
+          .select('order_id, order_number, user_id, address_id, delivery_date, delivery_time, order_notes')
+          .in('order_id', orderIds)
+      : { data: [], error: null };
     if (ordersError) throw ordersError;
-    const userIds = [...new Set(orders.map((order) => order.user_id))];
-    const addressIds = [...new Set(orders.map((order) => order.address_id))];
+    const userIds = [...new Set(orders.map((order) => order.user_id).filter(Boolean))];
+    const addressIds = [...new Set(orders.map((order) => order.address_id).filter(Boolean))];
     const [usersResult, addressesResult, itemsResult] = await Promise.all([
-      supabase.from('users').select('user_id, user_name, email, phone').in('user_id', userIds),
-      supabase.from('address').select('address_id, recipient_name, phone, full_address, city, postal_code').in('address_id', addressIds),
-      supabase.from('order_item').select('order_id, menu_id, quantity').in('order_id', orderIds),
+      userIds.length ? supabase.from('users').select('user_id, user_name, email, phone').in('user_id', userIds) : { data: [], error: null },
+      addressIds.length ? supabase.from('address').select('address_id, recipient_name, phone, full_address, city, postal_code').in('address_id', addressIds) : { data: [], error: null },
+      orderIds.length ? supabase.from('order_item').select('order_id, menu_id, quantity').in('order_id', orderIds) : { data: [], error: null },
     ]);
     for (const result of [usersResult, addressesResult, itemsResult]) {
       if (result.error) throw result.error;
     }
-    const menuIds = [...new Set(itemsResult.data.map((item) => item.menu_id))];
-    const { data: menus, error: menuError } = await supabase.from('menu').select('menu_id, menu_name').in('menu_id', menuIds);
+    const menuIds = [...new Set(itemsResult.data.map((item) => item.menu_id).filter(Boolean))];
+    const { data: menus, error: menuError } = menuIds.length
+      ? await supabase.from('menu').select('menu_id, menu_name').in('menu_id', menuIds)
+      : { data: [], error: null };
     if (menuError) throw menuError;
 
     return deliveries.map((delivery) => {

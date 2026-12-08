@@ -7,7 +7,8 @@ import {
   saveAdminMenus,
   saveAdminOrders,
 } from './data/adminData.js';
-import { getSafeUserName } from './navbar.js';
+import { requireAuth, signOutUser } from './lib/authGuard.js';
+import { escapeCsvCell, escapeHtml, safeImageUrl } from './lib/sanitize.js';
 import {
   fetchAdminOrders,
   fetchSalesReports,
@@ -28,47 +29,40 @@ function showToast(message) {
   }, 2600);
 }
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character]);
-}
+async function initAdmin() {
+  const authProfile = await requireAuth({ allowedRoles: ['admin'] });
+  if (!authProfile) return;
 
-/* Shared Topbar User Dropdown & Notification */
-const adminUserBtn = document.getElementById('adminUserBtn');
-const adminDropdown = document.getElementById('adminDropdown');
-const adminLogoutBtn = document.getElementById('adminLogoutBtn');
-const adminBellBtn = document.getElementById('adminBellBtn');
-const adminUserNameEl = document.getElementById('adminUserName');
+  /* Shared Topbar User Dropdown & Notification */
+  const adminUserBtn = document.getElementById('adminUserBtn');
+  const adminDropdown = document.getElementById('adminDropdown');
+  const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+  const adminBellBtn = document.getElementById('adminBellBtn');
+  const adminUserNameEl = document.getElementById('adminUserName');
 
-const storedAdminName = getSafeUserName('Admin Demo');
-if (adminUserNameEl) adminUserNameEl.textContent = storedAdminName;
+  if (adminUserNameEl) adminUserNameEl.textContent = authProfile.user_name || 'Admin';
 
-adminUserBtn?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  if (adminDropdown) adminDropdown.hidden = !adminDropdown.hidden;
-});
+  adminUserBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (adminDropdown) adminDropdown.hidden = !adminDropdown.hidden;
+  });
 
-document.addEventListener('click', (e) => {
-  if (adminDropdown && !adminDropdown.hidden && !adminDropdown.contains(e.target) && !adminUserBtn?.contains(e.target)) {
-    adminDropdown.hidden = true;
-  }
-});
+  document.addEventListener('click', (e) => {
+    if (adminDropdown && !adminDropdown.hidden && !adminDropdown.contains(e.target) && !adminUserBtn?.contains(e.target)) {
+      adminDropdown.hidden = true;
+    }
+  });
 
-adminBellBtn?.addEventListener('click', () => {
-  showToast('2 orders awaiting payment validation.');
-});
+  adminBellBtn?.addEventListener('click', () => {
+    showToast('2 orders awaiting payment validation.');
+  });
 
-adminLogoutBtn?.addEventListener('click', () => {
-  localStorage.setItem('isLoggedIn', 'false');
-  localStorage.removeItem('userRole');
-  localStorage.removeItem('userName');
-  window.location.href = '/customer/login.html';
-});
+  adminLogoutBtn?.addEventListener('click', async () => {
+    const res = await signOutUser({ redirectTo: '/customer/login.html' });
+    if (!res.ok) {
+      showToast(`Unable to log out: ${res.error?.message || 'Unknown error'}`);
+    }
+  });
 
 /* ==========================================================================
    PAGE 1: Admin Dashboard Overview
@@ -104,7 +98,7 @@ if (adminPage === 'dashboard') {
           <td>
             <span class="status-dot-label">
               <span class="status-dot ${o.payment_status === 'Paid' ? 'status-dot--paid' : 'status-dot--pending'}"></span>
-              <span>${o.payment_status}</span>
+              <span>${escapeHtml(o.payment_status)}</span>
             </span>
           </td>
           <td>${formatRp(o.amount)}</td>
@@ -151,20 +145,27 @@ if (adminPage === 'menu') {
 
     gridEl.innerHTML = filtered
       .map(
-        (m) => `
+        (m) => {
+          const safeId = escapeHtml(m.menu_id);
+          const safeName = escapeHtml(m.name);
+          const safeCat = escapeHtml(m.category_name);
+          const safePriceLabel = escapeHtml(m.price_label);
+          const safeImg = escapeHtml(safeImageUrl(m.image_url));
+          return `
         <article class="admin-menu-card">
-          <img src="${m.image_url}" alt="${m.name}" class="admin-menu-card__img" />
+          <img src="${safeImg}" alt="${safeName}" class="admin-menu-card__img" />
           <div class="admin-menu-card__body">
-            <span class="admin-menu-card__cat">${m.category_name}</span>
-            <h3 class="admin-menu-card__name">${m.name}</h3>
-            <p class="admin-menu-card__price">${m.price_label}</p>
+            <span class="admin-menu-card__cat">${safeCat}</span>
+            <h3 class="admin-menu-card__name">${safeName}</h3>
+            <p class="admin-menu-card__price">${safePriceLabel}</p>
             <div class="admin-menu-card__actions">
-              <button type="button" class="btn-admin-outline" data-edit-menu="${m.menu_id}">Edit</button>
-              <button type="button" class="btn-admin-danger" data-delete-menu="${m.menu_id}">Delete</button>
+              <button type="button" class="btn-admin-outline" data-edit-menu="${safeId}">Edit</button>
+              <button type="button" class="btn-admin-danger" data-delete-menu="${safeId}">Delete</button>
             </div>
           </div>
         </article>
-      `
+      `;
+        }
       )
       .join('');
   }
@@ -278,32 +279,35 @@ if (adminPage === 'orders') {
 
     tbody.innerHTML = filtered
       .map(
-        (o) => `
+        (o) => {
+          const safeOrderId = escapeHtml(o.order_id);
+          return `
         <tr>
-          <td><strong>${escapeHtml(o.order_id)}</strong></td>
+          <td><strong>${safeOrderId}</strong></td>
           <td>${escapeHtml(o.customer_name)}<br /><span style="font-size:11px;color:#6b7280;">${escapeHtml(o.city)}</span></td>
           <td>${escapeHtml(o.menu_summary)}</td>
-          <td>${formatRp(o.amount)}</td>
+          <td>${escapeHtml(formatRp(o.amount))}</td>
           <td>
-            <select class="table-select" data-pay-order="${o.order_id}">
+            <select class="table-select" data-pay-order="${safeOrderId}">
               <option value="Pending" ${o.payment_status === 'Pending' ? 'selected' : ''}>Pending</option>
               <option value="Paid" ${o.payment_status === 'Paid' ? 'selected' : ''}>Paid</option>
             </select>
           </td>
           <td>
-            <select class="table-select" data-status-order="${o.order_id}">
+            <select class="table-select" data-status-order="${safeOrderId}">
               ${['Pending', 'Preparing', 'On Delivery', 'Completed']
-                .map((st) => `<option value="${st}" ${o.order_status === st ? 'selected' : ''}>${st}</option>`)
+                .map((st) => `<option value="${escapeHtml(st)}" ${o.order_status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`)
                 .join('')}
             </select>
           </td>
           <td>
-            <select class="table-select" data-courier-order="${o.order_id}">
-              ${COURIERS.map((c) => `<option value="${c}" ${o.courier === c ? 'selected' : ''}>${c}</option>`).join('')}
+            <select class="table-select" data-courier-order="${safeOrderId}">
+              ${COURIERS.map((c) => `<option value="${escapeHtml(c)}" ${o.courier === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
             </select>
           </td>
         </tr>
-      `
+      `;
+        }
       )
       .join('');
   }
@@ -361,12 +365,12 @@ if (adminPage === 'users') {
       .map(
         (u) => `
         <tr>
-          <td>#${u.user_id}</td>
-          <td><strong>${u.name}</strong></td>
-          <td>${u.email}</td>
-          <td>${u.role}</td>
-          <td><span class="status-dot-label"><span class="status-dot status-dot--paid"></span>${u.status}</span></td>
-          <td>${u.joined}</td>
+          <td>#${escapeHtml(u.user_id)}</td>
+          <td><strong>${escapeHtml(u.name)}</strong></td>
+          <td>${escapeHtml(u.email)}</td>
+          <td>${escapeHtml(u.role)}</td>
+          <td><span class="status-dot-label"><span class="status-dot status-dot--paid"></span>${escapeHtml(u.status)}</span></td>
+          <td>${escapeHtml(u.joined)}</td>
         </tr>
       `
       )
@@ -424,9 +428,9 @@ if (adminPage === 'report') {
     const orders = (await fetchAdminOrders()) ?? loadAdminOrders();
     const rows = [
       ['Order ID', 'Customer', 'City', 'Menu', 'Payment', 'Status', 'Courier', 'Amount'],
-      ...orders.map((o) => [o.order_id, o.customer_name, o.city, `"${o.menu_summary}"`, o.payment_status, o.order_status, o.courier, o.amount]),
+      ...orders.map((o) => [o.order_id, o.customer_name, o.city, o.menu_summary, o.payment_status, o.order_status, o.courier, o.amount]),
     ];
-    const csv = rows.map((r) => r.join(',')).join('\n');
+    const csv = rows.map((r) => r.map((cell) => escapeCsvCell(cell)).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -450,3 +454,6 @@ if (adminPage === 'settings') {
     showToast('Store settings saved!');
   });
 }
+}
+
+void initAdmin();

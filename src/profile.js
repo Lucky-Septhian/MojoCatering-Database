@@ -1,4 +1,7 @@
 import { DEFAULT_SAMPLE_CART, formatRp, saveCart } from './data/cartStore.js';
+import { requireAuth, signOutUser } from './lib/authGuard.js';
+import { escapeHtml } from './lib/sanitize.js';
+import { supabase } from './lib/supabase.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
 
 const profilePage = document.body.getAttribute('data-profile-page') || 'profile';
@@ -14,13 +17,6 @@ function showToast(message) {
     toastEl.classList.remove('toast--visible');
   }, 2600);
 }
-
-// Keep user logged in while previewing profile pages if not explicitly logged out
-if (localStorage.getItem('isLoggedIn') === null) {
-  localStorage.setItem('isLoggedIn', 'true');
-}
-
-const { syncAuthNavbar } = initNavbar({ onToast: showToast });
 
 /* ==========================================================================
    Shared Profile Data Helpers (localStorage)
@@ -88,12 +84,6 @@ function loadProfile() {
   };
 }
 
-function saveProfile(profile) {
-  localStorage.setItem('mojoProfile', JSON.stringify(profile));
-  localStorage.setItem('userName', profile.full_name || DEFAULT_PROFILE.full_name);
-  syncAuthNavbar();
-}
-
 function loadAddresses() {
   try {
     const raw = JSON.parse(localStorage.getItem('mojoAddresses') || 'null');
@@ -108,11 +98,28 @@ function saveAddresses(addresses) {
   localStorage.setItem('mojoAddresses', JSON.stringify(addresses));
 }
 
+async function initProfile() {
+  const authProfile = await requireAuth({ allowedRoles: ['customer', 'admin', 'courier'] });
+  if (!authProfile) return;
+
+  const { syncAuthNavbar } = initNavbar({ onToast: showToast });
+
+  function saveProfile(profile) {
+    localStorage.setItem('mojoProfile', JSON.stringify(profile));
+    localStorage.setItem('userName', profile.full_name || authProfile.user_name || DEFAULT_PROFILE.full_name);
+    syncAuthNavbar();
+  }
+
 /* ==========================================================================
    PAGE 1: Profile Overview (profile.html)
    ========================================================================== */
 if (profilePage === 'profile') {
-  const profile = loadProfile();
+  const profile = {
+    ...loadProfile(),
+    full_name: authProfile.user_name || loadProfile().full_name,
+    email: authProfile.email || loadProfile().email,
+    phone: authProfile.phone || loadProfile().phone,
+  };
   const bannerName = document.getElementById('profileBannerName');
   const fullNameInput = document.getElementById('profileFullName');
   const emailInput = document.getElementById('profileEmail');
@@ -145,10 +152,10 @@ if (profilePage === 'profile') {
         <div class="address-box ${addr.is_default ? 'address-box--default' : ''}">
           <div>
             <div class="address-box__top">
-              <span class="address-box__label">${addr.label}</span>
+              <span class="address-box__label">${escapeHtml(addr.label)}</span>
               ${addr.is_default ? '<span class="default-pill">Default</span>' : ''}
             </div>
-            <p class="address-box__text">${addr.street}<br />${addr.city_zip}</p>
+            <p class="address-box__text">${escapeHtml(addr.street)}<br />${escapeHtml(addr.city_zip)}</p>
           </div>
         </div>
       `
@@ -195,14 +202,14 @@ if (profilePage === 'orders') {
         <article class="order-full-card">
           <div class="order-full-card__top">
             <div>
-              <strong class="order-mini-row__id">Order #${order.order_code}</strong>
-              <p class="order-mini-row__date">Scheduled: ${order.date}</p>
+              <strong class="order-mini-row__id">Order #${escapeHtml(order.order_code)}</strong>
+              <p class="order-mini-row__date">Scheduled: ${escapeHtml(order.date)}</p>
             </div>
-            <span class="status-pill ${order.statusClass}">${order.status}</span>
+            <span class="status-pill ${escapeHtml(order.statusClass)}">${escapeHtml(order.status)}</span>
           </div>
-          <p class="order-full-card__items">${order.items}</p>
+          <p class="order-full-card__items">${escapeHtml(order.items)}</p>
           <div class="order-full-card__bottom">
-            <span class="order-full-card__total">${formatRp(order.total)}</span>
+            <span class="order-full-card__total">${escapeHtml(formatRp(order.total))}</span>
             <div class="order-full-card__btns">
               <a href="/customer/order-tracking.html" class="btn-green">Track Order</a>
             </div>
@@ -225,16 +232,16 @@ if (profilePage === 'history') {
       <article class="order-full-card">
         <div class="order-full-card__top">
           <div>
-            <strong class="order-mini-row__id">Order #${order.order_code}</strong>
-            <p class="order-mini-row__date">${order.date}</p>
+            <strong class="order-mini-row__id">Order #${escapeHtml(order.order_code)}</strong>
+            <p class="order-mini-row__date">${escapeHtml(order.date)}</p>
           </div>
-          <span class="status-pill status-pill--completed">${order.status}</span>
+          <span class="status-pill status-pill--completed">${escapeHtml(order.status)}</span>
         </div>
-        <p class="order-full-card__items">${order.items}</p>
+        <p class="order-full-card__items">${escapeHtml(order.items)}</p>
         <div class="order-full-card__bottom">
-          <span class="order-full-card__total">${formatRp(order.total)}</span>
+          <span class="order-full-card__total">${escapeHtml(formatRp(order.total))}</span>
           <div class="order-full-card__btns">
-            <button type="button" class="btn-outline" data-reorder="${order.order_code}">Reorder</button>
+            <button type="button" class="btn-outline" data-reorder="${escapeHtml(order.order_code)}">Reorder</button>
             <a href="/customer/order-success.html" class="btn-green">View Receipt</a>
           </div>
         </div>
@@ -267,25 +274,28 @@ if (profilePage === 'addresses') {
     if (!addressListEl) return;
     addressListEl.innerHTML = addresses
       .map(
-        (addr) => `
+        (addr) => {
+          const safeId = escapeHtml(addr.address_id);
+          return `
         <div class="address-box ${addr.is_default ? 'address-box--default' : ''}">
           <div>
             <div class="address-box__top">
-              <span class="address-box__label">${addr.label}</span>
+              <span class="address-box__label">${escapeHtml(addr.label)}</span>
               ${addr.is_default ? '<span class="default-pill">Default</span>' : ''}
             </div>
-            <p class="address-box__text">${addr.street}<br />${addr.city_zip}</p>
+            <p class="address-box__text">${escapeHtml(addr.street)}<br />${escapeHtml(addr.city_zip)}</p>
           </div>
           <div class="address-box__actions">
             ${
               addr.is_default
                 ? ''
-                : `<button type="button" class="btn-outline" data-default-id="${addr.address_id}">Set Default</button>`
+                : `<button type="button" class="btn-outline" data-default-id="${safeId}">Set Default</button>`
             }
-            <button type="button" class="btn-danger-soft" data-delete-id="${addr.address_id}">Delete</button>
+            <button type="button" class="btn-danger-soft" data-delete-id="${safeId}">Delete</button>
           </div>
         </div>
-      `
+      `;
+        }
       )
       .join('');
   }
@@ -346,8 +356,9 @@ if (profilePage === 'security') {
   const passwordForm = document.getElementById('changePasswordForm');
   const logoutAllBtn = document.getElementById('securityLogoutBtn');
 
-  passwordForm?.addEventListener('submit', (e) => {
+  passwordForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const submitBtn = passwordForm.querySelector('button[type="submit"]');
     const cur = passwordForm.currentPassword.value;
     const next = passwordForm.newPassword.value;
     const confirm = passwordForm.confirmPassword.value;
@@ -356,17 +367,57 @@ if (profilePage === 'security') {
       showToast('Please complete all password fields.');
       return;
     }
+    if (next.length < 8 || !/[A-Za-z]/.test(next) || !/\d/.test(next)) {
+      showToast('New password must be at least 8 characters and include letters and numbers.');
+      return;
+    }
     if (next !== confirm) {
       showToast('New passwords do not match.');
       return;
     }
-    passwordForm.reset();
-    showToast('Password updated successfully!');
+    if (cur === next) {
+      showToast('New password must be different from your current password.');
+      return;
+    }
+    if (!supabase || !authProfile.email) {
+      showToast('Authentication service is unavailable.');
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: authProfile.email,
+        password: cur,
+      });
+      if (verifyError) {
+        showToast('Current password is incorrect.');
+        return;
+      }
+
+      const { error: updateError } = await supabase.auth.updateUser({ password: next });
+      if (updateError) {
+        showToast(updateError.message || 'Unable to update password.');
+        return;
+      }
+
+      passwordForm.reset();
+      showToast('Password updated successfully!');
+    } catch (error) {
+      console.error(error);
+      showToast(error instanceof Error ? error.message : 'Unable to update password.');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
-  logoutAllBtn?.addEventListener('click', () => {
-    localStorage.setItem('isLoggedIn', 'false');
-    localStorage.removeItem('userName');
-    window.location.href = '/customer/index.html';
+  logoutAllBtn?.addEventListener('click', async () => {
+    const res = await signOutUser({ redirectTo: '/customer/index.html' });
+    if (!res.ok) {
+      showToast(`Unable to log out: ${res.error?.message || 'Unknown error'}`);
+    }
   });
 }
+}
+
+void initProfile();

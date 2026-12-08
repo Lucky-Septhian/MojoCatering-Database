@@ -1,4 +1,5 @@
 import { loadCourierJobs, saveCourierJobs } from './data/courierData.js';
+import { requireAuth } from './lib/authGuard.js';
 import { updateCourierDelivery } from './data/supabaseStore.js';
 
 const deliveryPage = document.body.getAttribute('data-delivery-page') || 'start';
@@ -46,7 +47,11 @@ function getActiveDelivery() {
   };
 }
 
-const activeDelivery = getActiveDelivery();
+async function initCourierDelivery() {
+  const authProfile = await requireAuth({ allowedRoles: ['courier'] });
+  if (!authProfile) return;
+
+  const activeDelivery = getActiveDelivery();
 
 /* ==========================================================================
    PAGE 1: Start Delivery Map Screen
@@ -169,3 +174,6 @@ if (deliveryPage === 'confirm') {
     }, 650);
   });
 }
+}
+
+void initCourierDelivery();

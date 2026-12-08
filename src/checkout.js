@@ -6,6 +6,7 @@ import {
   saveCart,
   saveCoupon,
 } from './data/cartStore.js';
+import { escapeHtml, safeImageUrl } from './lib/sanitize.js';
 import { getSafeUserName, initNavbar, syncCartBadge } from './navbar.js';
 import { getDefaultCheckoutDetails } from './data/supabaseStore.js';
 
@@ -92,16 +93,21 @@ function renderSummary() {
   if (checkoutItemsEl) {
     checkoutItemsEl.innerHTML = cartItems
       .map(
-        (item) => `
+        (item) => {
+          const safeName = escapeHtml(item.name);
+          const safeImg = escapeHtml(safeImageUrl(item.image_url));
+          const safeQty = escapeHtml(item.qty);
+          return `
         <div class="checkout-item-row">
-          <img src="${item.image_url}" alt="${item.name}" class="checkout-item-row__img" width="48" height="48" />
+          <img src="${safeImg}" alt="${safeName}" class="checkout-item-row__img" width="48" height="48" />
           <div class="checkout-item-row__meta">
-            <div class="checkout-item-row__name">${item.name}</div>
-            <div class="checkout-item-row__qty">${item.qty} &times; ${formatRp(item.price)}</div>
+            <div class="checkout-item-row__name">${safeName}</div>
+            <div class="checkout-item-row__qty">${safeQty} &times; ${escapeHtml(formatRp(item.price))}</div>
           </div>
-          <span class="checkout-item-row__price">${formatRp(item.price * item.qty)}</span>
+          <span class="checkout-item-row__price">${escapeHtml(formatRp(item.price * item.qty))}</span>
         </div>
-      `
+      `;
+        }
       )
       .join('');
   }

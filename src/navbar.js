@@ -1,3 +1,8 @@
+import {
+  clearLocalAuthState,
+  getVerifiedSessionProfile,
+  signOutUser,
+} from './lib/authGuard.js';
 import { supabase } from './lib/supabase.js';
 
 /**
@@ -96,17 +101,12 @@ export function initNavbar({ onToast, onCartClick } = {}) {
 
   logoutBtn?.addEventListener('click', async () => {
     try {
-      if (supabase) {
-        const { error } = await supabase.auth.signOut();
-        if (error) {
-          onToast?.(`Unable to log out: ${error.message}`);
-          return;
-        }
+      const { ok, error } = await signOutUser();
+      if (!ok) {
+        onToast?.(`Unable to log out: ${error?.message || 'Unknown error'}`);
+        return;
       }
 
-      localStorage.setItem('isLoggedIn', 'false');
-      localStorage.removeItem('userName');
-      localStorage.removeItem('userRole');
       closeDropdown();
       syncAuthNavbar();
       onToast?.('You have been logged out.');
@@ -128,6 +128,24 @@ export function initNavbar({ onToast, onCartClick } = {}) {
   window.addEventListener('pageshow', syncAuthNavbar);
 
   syncAuthNavbar();
+
+  if (supabase) {
+    void getVerifiedSessionProfile().then((profile) => {
+      if (!profile && localStorage.getItem('isLoggedIn') === 'true') {
+        clearLocalAuthState();
+      }
+      syncAuthNavbar();
+    });
+
+    supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') {
+        clearLocalAuthState();
+        syncAuthNavbar();
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        void getVerifiedSessionProfile().then(() => syncAuthNavbar());
+      }
+    });
+  }
 
   return { syncAuthNavbar, syncCartBadge };
 }

@@ -154,10 +154,14 @@ export function calculateTotals(items, coupon) {
 
   let discount = 0;
   if (coupon && subtotal > 0) {
-    discount =
-      coupon.type === 'percent'
-        ? Math.round((subtotal * coupon.value) / 100)
-        : Math.min(subtotal, coupon.value);
+    const rawValue = Math.max(0, Number(coupon.value) || 0);
+    if (coupon.type === 'percent') {
+      const clampedPct = Math.min(100, rawValue);
+      discount = Math.round((subtotal * clampedPct) / 100);
+    } else {
+      discount = Math.min(subtotal, Math.round(rawValue));
+    }
+    discount = Math.max(0, Math.min(subtotal, discount));
   }
 
   const total = Math.max(0, subtotal + deliveryFee + tax - discount);
