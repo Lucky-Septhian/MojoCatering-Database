@@ -1,4 +1,8 @@
 import { fetchMenuCatalog } from './data/menuApi.js';
+import { loadCart, saveCart } from './data/cartStore.js';
+import { saveCartToSupabase } from './data/supabaseStore.js';
+import { getVerifiedSessionProfile } from './lib/authGuard.js';
+import { escapeHtml, safeImageUrl } from './lib/sanitize.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
 
 /* DOM Elements */
@@ -49,35 +53,55 @@ function showToast(message) {
 
 initNavbar({ onToast: showToast });
 
-/* Cart Helpers (localStorage: mojoCart) */
-function getCart() {
-  try {
-    return JSON.parse(localStorage.getItem('mojoCart') || '[]');
-  } catch {
-    return [];
-  }
-}
-
-function addToCart(item) {
-  if (item.price === null) {
+async function addToCart(item) {
+  if (item.price === null || item.price <= 0) {
     showToast('Contact us to confirm the price for this menu.');
     return;
   }
+  if (item.stock !== undefined && item.stock <= 0) {
+    showToast(`Sorry, "${item.name}" is currently unavailable.`);
+    return;
+  }
 
-  const cart = getCart();
+  const profile = await getVerifiedSessionProfile();
+  if (!profile) {
+    showToast('Please log in to add items to your cart.');
+    window.setTimeout(() => {
+      window.location.href = '/customer/login.html?error=auth_required';
+    }, 650);
+    return;
+  }
+
+  const cart = loadCart({ seedIfEmpty: false });
+  const minOrder = Math.max(1, Number(item.minimum_order) || 1);
+  const maxStock = Number(item.stock) || 9999;
   const existing = cart.find((entry) => entry.menu_id === item.menu_id);
   if (existing) {
+    if (existing.qty >= maxStock) {
+      showToast(`Maximum daily capacity (${maxStock}) reached for "${item.name}".`);
+      return;
+    }
     existing.qty += 1;
+    existing.stock = maxStock;
+    existing.minimum_order = minOrder;
+    existing.category_id = item.category_id;
   } else {
     cart.push({
       menu_id: item.menu_id,
+      category_id: item.category_id,
       name: item.name,
+      description: item.description || '',
       price: item.price,
       price_label: item.price_label,
-      qty: 1,
+      image_url: item.image_url,
+      qty: Math.min(maxStock, minOrder),
+      note: '',
+      stock: maxStock,
+      minimum_order: minOrder,
     });
   }
-  localStorage.setItem('mojoCart', JSON.stringify(cart));
+  saveCart(cart);
+  void saveCartToSupabase(cart);
   syncCartBadge();
   const total = cart.reduce((sum, entry) => sum + entry.qty, 0);
   showToast(`Added "${item.name}" to cart (${total} item${total > 1 ? 's' : ''})`);
@@ -136,19 +160,27 @@ function renderMenus() {
   menuGrid.innerHTML = filtered
     .map(
       (item) => {
-        const orderButton =
-          item.price === null
-            ? '<button type="button" class="btn-order-now" disabled>Contact for Pricing</button>'
-            : `<button type="button" class="btn-order-now" data-order-id="${item.menu_id}">Order Now</button>`;
+        const isOutOfStock = item.stock !== undefined && item.stock <= 0;
+        const isUnpriced = item.price === null || item.price <= 0;
+        const orderButton = isUnpriced
+          ? '<button type="button" class="btn-order-now" disabled>Contact for Pricing</button>'
+          : isOutOfStock
+            ? '<button type="button" class="btn-order-now" disabled>Unavailable</button>'
+            : `<button type="button" class="btn-order-now" data-order-id="${escapeHtml(item.menu_id)}">Order Now</button>`;
+        const minOrderLine =
+          item.minimum_order > 1
+            ? `<p style="font-size:12px;color:#6b7280;margin:4px 0 0;">Min. order: ${escapeHtml(item.minimum_order)} portions</p>`
+            : '';
         return `
-      <article class="menu-card" data-menu-id="${item.menu_id}">
-        <button type="button" class="menu-card__image-btn" data-detail-id="${item.menu_id}" aria-label="View details for ${escapeHtml(item.name)}">
-          <img src="${escapeHtml(item.image_url)}" alt="${escapeHtml(item.name)}" class="menu-card__img" loading="lazy" />
+      <article class="menu-card" data-menu-id="${escapeHtml(item.menu_id)}">
+        <button type="button" class="menu-card__image-btn" data-detail-id="${escapeHtml(item.menu_id)}" aria-label="View details for ${escapeHtml(item.name)}">
+          <img src="${escapeHtml(safeImageUrl(item.image_url))}" alt="${escapeHtml(item.name)}" class="menu-card__img" loading="lazy" />
         </button>
         <div class="menu-card__info">
-          <h2 class="menu-card__title" data-detail-id="${item.menu_id}">${escapeHtml(item.name)}</h2>
+          <h2 class="menu-card__title" data-detail-id="${escapeHtml(item.menu_id)}">${escapeHtml(item.name)}</h2>
           <hr class="menu-card__divider" />
           <p class="menu-card__desc">${escapeHtml(item.description)}</p>
+          ${minOrderLine}
         </div>
         <div class="menu-card__footer">
           <span class="menu-card__price">${escapeHtml(item.price_label)}</span>
@@ -161,33 +193,31 @@ function renderMenus() {
     .join('');
 }
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => {
-    const entities = {
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    };
-    return entities[character];
-  });
-}
-
 /* Detail Modal */
 function openDetailModal(item) {
   activeModalItem = item;
   if (modalImg) {
-    modalImg.src = item.image_url;
+    modalImg.src = safeImageUrl(item.image_url);
     modalImg.alt = item.name;
   }
   if (modalCategory) modalCategory.textContent = item.category_name;
   if (modalTitle) modalTitle.textContent = item.name;
-  if (modalDesc) modalDesc.textContent = item.description;
+  if (modalDesc) {
+    modalDesc.textContent =
+      item.minimum_order > 1
+        ? `${item.description} (Min. order: ${item.minimum_order} portions)`
+        : item.description;
+  }
   if (modalPrice) modalPrice.textContent = item.price_label;
   if (modalOrderBtn) {
-    modalOrderBtn.disabled = item.price === null;
-    modalOrderBtn.textContent = item.price === null ? 'Contact for Pricing' : 'Order Now';
+    const unavailable = item.price === null || item.price <= 0 || item.stock <= 0;
+    modalOrderBtn.disabled = unavailable;
+    modalOrderBtn.textContent =
+      item.price === null || item.price <= 0
+        ? 'Contact for Pricing'
+        : item.stock <= 0
+          ? 'Unavailable'
+          : 'Order Now';
   }
   if (modalBackdrop) modalBackdrop.hidden = false;
 }

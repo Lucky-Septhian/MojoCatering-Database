@@ -1,4 +1,7 @@
 import { initNavbar, syncCartBadge } from './navbar.js';
+import { loadCart, saveCart } from './data/cartStore.js';
+import { saveCartToSupabase } from './data/supabaseStore.js';
+import { getVerifiedSessionProfile } from './lib/authGuard.js';
 
 const track = document.getElementById('carouselTrack');
 const pageWrapper = document.getElementById('pageWrapper');
@@ -107,22 +110,50 @@ document.addEventListener('visibilitychange', () => {
 });
 
 addCartButtons.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const item = btn.getAttribute('data-item') || 'Menu item';
-    const price = Number(btn.getAttribute('data-price')) || null;
-    let cart = [];
-    try {
-      cart = JSON.parse(localStorage.getItem('mojoCart') || '[]');
-    } catch {
-      cart = [];
+  btn.addEventListener('click', async () => {
+    const profile = await getVerifiedSessionProfile();
+    if (!profile) {
+      showToast('Please log in to add items to your cart.');
+      window.setTimeout(() => {
+        window.location.href = '/customer/login.html?error=auth_required';
+      }, 650);
+      return;
     }
-    const existing = cart.find((entry) => entry.name === item);
+
+    const menuId = Number(btn.getAttribute('data-menu-id'));
+    const categoryId = Number(btn.getAttribute('data-category-id')) || 4;
+    const minOrder = Math.max(1, Number(btn.getAttribute('data-min-order')) || 1);
+    const stock = Number(btn.getAttribute('data-stock')) || 30;
+    const item = btn.getAttribute('data-item') || 'Menu item';
+    const price = Number(btn.getAttribute('data-price'));
+    if (!menuId || !Number.isFinite(price) || price <= 0) {
+      showToast('This item cannot be added directly right now.');
+      return;
+    }
+
+    const cart = loadCart({ seedIfEmpty: false });
+    const existing = cart.find((entry) => entry.menu_id === menuId);
     if (existing) {
+      if (existing.stock && existing.qty >= existing.stock) {
+        showToast(`Maximum daily capacity (${existing.stock}) reached for "${item}".`);
+        return;
+      }
       existing.qty += 1;
     } else {
-      cart.push({ menu_id: Date.now(), name: item, price, qty: 1 });
+      cart.push({
+        menu_id: menuId,
+        category_id: categoryId,
+        name: item,
+        description: '',
+        price,
+        qty: minOrder,
+        note: '',
+        stock,
+        minimum_order: minOrder,
+      });
     }
-    localStorage.setItem('mojoCart', JSON.stringify(cart));
+    saveCart(cart);
+    void saveCartToSupabase(cart);
     syncCartBadge();
     const total = cart.reduce((sum, entry) => sum + entry.qty, 0);
     showToast(`Added "${item}" to cart (${total} item${total > 1 ? 's' : ''})`);

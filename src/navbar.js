@@ -101,7 +101,18 @@ export function initNavbar({ onToast, onCartClick } = {}) {
 
   logoutBtn?.addEventListener('click', async () => {
     try {
-      const { ok, error } = await signOutUser();
+      const path = window.location.pathname || '';
+      const isProtectedCustomerPage =
+        path.includes('/customer/profile') ||
+        path.includes('/customer/cart') ||
+        path.includes('/customer/checkout') ||
+        path.includes('/customer/payment') ||
+        path.includes('/customer/approval') ||
+        path.includes('/customer/order-') ||
+        path.includes('/customer/reservation');
+      const { ok, error } = await signOutUser({
+        redirectTo: isProtectedCustomerPage ? '/customer/index.html' : null,
+      });
       if (!ok) {
         onToast?.(`Unable to log out: ${error?.message || 'Unknown error'}`);
         return;
@@ -132,14 +143,14 @@ export function initNavbar({ onToast, onCartClick } = {}) {
   if (supabase) {
     void getVerifiedSessionProfile().then((profile) => {
       if (!profile && localStorage.getItem('isLoggedIn') === 'true') {
-        clearLocalAuthState();
+        clearLocalAuthState({ clearUserData: true });
       }
       syncAuthNavbar();
     });
 
     supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') {
-        clearLocalAuthState();
+        clearLocalAuthState({ clearUserData: true });
         syncAuthNavbar();
       } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
         void getVerifiedSessionProfile().then(() => syncAuthNavbar());

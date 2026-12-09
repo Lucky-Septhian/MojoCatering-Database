@@ -91,15 +91,42 @@
           <div class="admin-field">
             <label for="menuCategory">Category</label>
             <select id="menuCategory" name="menuCategory">
-              <option value="Packages">Packages</option>
-              <option value="Main Dishes">Main Dishes</option>
-              <option value="Side Dishes">Side Dishes</option>
-              <option value="Special Pre-Order">Special Pre-Order</option>
+              <option value="1">Packages</option>
+              <option value="2">Main Dishes</option>
+              <option value="3">Side Dishes</option>
+              <option value="4">Special Pre-Order</option>
             </select>
           </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="admin-field">
+              <label for="menuPrice">Price (Rp)</label>
+              <input type="number" id="menuPrice" name="menuPrice" min="0" placeholder="60000" />
+            </div>
+            <div class="admin-field">
+              <label for="menuPriceLabel">Price Label</label>
+              <input type="text" id="menuPriceLabel" name="menuPriceLabel" placeholder="Start From Rp60.000/Person" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+            <div class="admin-field">
+              <label for="menuStock">Daily Capacity</label>
+              <input type="number" id="menuStock" name="menuStock" min="0" value="50" required />
+            </div>
+            <div class="admin-field">
+              <label for="menuMinOrder">Min. Order</label>
+              <input type="number" id="menuMinOrder" name="menuMinOrder" min="1" value="1" required />
+            </div>
+            <div class="admin-field">
+              <label for="menuStatus">Status</label>
+              <select id="menuStatus" name="menuStatus">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
           <div class="admin-field">
-            <label for="menuPrice">Price (Rp)</label>
-            <input type="number" id="menuPrice" name="menuPrice" min="1000" placeholder="150000" required />
+            <label for="menuImage">Image Path / URL</label>
+            <input type="text" id="menuImage" name="menuImage" placeholder="/images/menu-tumpeng-nusantara-78e0a6.png" />
           </div>
           <div class="admin-field">
             <label for="menuDesc">Description</label>

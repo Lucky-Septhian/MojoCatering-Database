@@ -10,8 +10,14 @@ import {
 import { requireAuth, signOutUser } from './lib/authGuard.js';
 import { escapeCsvCell, escapeHtml, safeImageUrl } from './lib/sanitize.js';
 import {
+  fetchActiveCouriers,
+  fetchAdminCategories,
+  fetchAdminMenus,
   fetchAdminOrders,
   fetchSalesReports,
+  getPaymentProofSignedUrl,
+  saveAdminMenuItem,
+  toggleAdminMenuStatus,
   updateAdminOrder,
 } from './data/supabaseStore.js';
 
@@ -122,7 +128,8 @@ if (adminPage === 'dashboard') {
    PAGE 2: Admin Menu Catalog Management (admin-menu.html)
    ========================================================================== */
 if (adminPage === 'menu') {
-  let menus = loadAdminMenus();
+  let menus = [];
+  let categories = [];
   const gridEl = document.getElementById('adminMenuGrid');
   const searchInput = document.getElementById('adminSearchInput');
   const addMenuBtn = document.getElementById('openAddMenuBtn');
@@ -132,6 +139,16 @@ if (adminPage === 'menu') {
   const cancelModalBtn = document.getElementById('cancelMenuModalBtn');
 
   let editingId = null;
+
+  function renderCategoryOptions() {
+    if (!menuForm?.menuCategory || categories.length === 0) return;
+    menuForm.menuCategory.innerHTML = categories
+      .map(
+        (c) =>
+          `<option value="${escapeHtml(String(c.category_id))}">${escapeHtml(c.category_name)}</option>`
+      )
+      .join('');
+  }
 
   function renderMenuGrid(query = '') {
     if (!gridEl) return;
@@ -143,30 +160,43 @@ if (adminPage === 'menu') {
         m.category_name.toLowerCase().includes(q)
     );
 
+    if (filtered.length === 0) {
+      gridEl.innerHTML =
+        '<p style="color:#6b7280;padding:16px;">No menu items match this search.</p>';
+      return;
+    }
+
     gridEl.innerHTML = filtered
-      .map(
-        (m) => {
-          const safeId = escapeHtml(m.menu_id);
-          const safeName = escapeHtml(m.name);
-          const safeCat = escapeHtml(m.category_name);
-          const safePriceLabel = escapeHtml(m.price_label);
-          const safeImg = escapeHtml(safeImageUrl(m.image_url));
-          return `
-        <article class="admin-menu-card">
+      .map((m) => {
+        const safeId = escapeHtml(String(m.menu_id));
+        const safeName = escapeHtml(m.name);
+        const safeCat = escapeHtml(m.category_name);
+        const safePriceLabel = escapeHtml(
+          m.price_label || (m.price === null ? 'Contact for Pricing' : formatRp(m.price))
+        );
+        const safeImg = escapeHtml(safeImageUrl(m.image_url));
+        const isInactive = m.record_status === 'Inactive';
+        const toggleLabel = isInactive ? 'Activate' : 'Deactivate';
+        const nextStatus = isInactive ? 'Active' : 'Inactive';
+        const statusTag = isInactive
+          ? '<span style="font-size:11px;font-weight:600;color:#b91c1c;margin-left:6px;">(Inactive)</span>'
+          : '';
+        return `
+        <article class="admin-menu-card" style="${isInactive ? 'opacity:0.68;' : ''}">
           <img src="${safeImg}" alt="${safeName}" class="admin-menu-card__img" />
           <div class="admin-menu-card__body">
-            <span class="admin-menu-card__cat">${safeCat}</span>
+            <span class="admin-menu-card__cat">${safeCat}${statusTag}</span>
             <h3 class="admin-menu-card__name">${safeName}</h3>
             <p class="admin-menu-card__price">${safePriceLabel}</p>
+            <p style="font-size:12px;color:#6b7280;margin:0 0 10px;">Daily Cap: ${escapeHtml(String(m.stock))} &middot; Min Order: ${escapeHtml(String(m.minimum_order))}</p>
             <div class="admin-menu-card__actions">
               <button type="button" class="btn-admin-outline" data-edit-menu="${safeId}">Edit</button>
-              <button type="button" class="btn-admin-danger" data-delete-menu="${safeId}">Delete</button>
+              <button type="button" class="${isInactive ? 'btn-admin-green' : 'btn-admin-danger'}" data-toggle-menu="${safeId}" data-next-status="${nextStatus}">${toggleLabel}</button>
             </div>
           </div>
         </article>
       `;
-        }
-      )
+      })
       .join('');
   }
 
@@ -175,11 +205,36 @@ if (adminPage === 'menu') {
     if (modalTitle) modalTitle.textContent = item ? 'Edit Menu Item' : 'Add New Menu Item';
     if (menuForm) {
       menuForm.menuName.value = item?.name || '';
-      menuForm.menuCategory.value = item?.category_name || 'Packages';
-      menuForm.menuPrice.value = item?.price || '';
+      if (menuForm.menuCategory) {
+        menuForm.menuCategory.value = String(item?.category_id || categories[0]?.category_id || 1);
+      }
+      menuForm.menuPrice.value = item?.price !== null && item?.price !== undefined ? String(item.price) : '';
+      if (menuForm.menuPriceLabel) menuForm.menuPriceLabel.value = item?.price_label || '';
+      if (menuForm.menuStock) menuForm.menuStock.value = String(item?.stock ?? 50);
+      if (menuForm.menuMinOrder) menuForm.menuMinOrder.value = String(item?.minimum_order ?? 1);
+      if (menuForm.menuStatus) menuForm.menuStatus.value = item?.record_status || 'Active';
+      if (menuForm.menuImage) {
+        menuForm.menuImage.value = item?.image_url || '/images/menu-tumpeng-nusantara-78e0a6.png';
+      }
       menuForm.menuDesc.value = item?.description || '';
     }
     if (modalBackdrop) modalBackdrop.hidden = false;
+  }
+
+  async function reloadAdminMenuData() {
+    const [cats, remoteMenus] = await Promise.all([fetchAdminCategories(), fetchAdminMenus()]);
+    if (Array.isArray(cats) && cats.length > 0) {
+      categories = cats;
+      renderCategoryOptions();
+    }
+    if (remoteMenus) {
+      menus = remoteMenus;
+      saveAdminMenus(menus);
+    } else {
+      menus = loadAdminMenus();
+      showToast('Could not reach Supabase catalog; showing cached view.');
+    }
+    renderMenuGrid(searchInput?.value || '');
   }
 
   addMenuBtn?.addEventListener('click', () => openModal(null));
@@ -187,7 +242,7 @@ if (adminPage === 'menu') {
     if (modalBackdrop) modalBackdrop.hidden = true;
   });
 
-  gridEl?.addEventListener('click', (e) => {
+  gridEl?.addEventListener('click', async (e) => {
     const editBtn = e.target.closest('[data-edit-menu]');
     if (editBtn) {
       const id = Number(editBtn.getAttribute('data-edit-menu'));
@@ -196,68 +251,99 @@ if (adminPage === 'menu') {
       return;
     }
 
-    const delBtn = e.target.closest('[data-delete-menu]');
-    if (delBtn) {
-      const id = Number(delBtn.getAttribute('data-delete-menu'));
-      menus = menus.filter((m) => m.menu_id !== id);
-      saveAdminMenus(menus);
-      renderMenuGrid(searchInput?.value || '');
-      showToast('Menu item deleted.');
+    const toggleBtn = e.target.closest('[data-toggle-menu]');
+    if (toggleBtn) {
+      const id = Number(toggleBtn.getAttribute('data-toggle-menu'));
+      const nextStatus = toggleBtn.getAttribute('data-next-status') || 'Inactive';
+      if (
+        nextStatus === 'Inactive' &&
+        !window.confirm('Deactivate this menu item? It will be hidden from customers while preserving past orders.')
+      ) {
+        return;
+      }
+
+      toggleBtn.disabled = true;
+      const res = await toggleAdminMenuStatus(id, nextStatus);
+      toggleBtn.disabled = false;
+      if (!res.ok) {
+        showToast(res.error || 'Unable to update menu status.');
+        return;
+      }
+      showToast(`Menu item ${nextStatus === 'Active' ? 'activated' : 'deactivated'}.`);
+      await reloadAdminMenuData();
     }
   });
 
-  menuForm?.addEventListener('submit', (e) => {
+  menuForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = menuForm.menuName.value.trim();
-    const category_name = menuForm.menuCategory.value;
-    const price = Number(menuForm.menuPrice.value) || 0;
+    const category_id = Number(menuForm.menuCategory.value) || 1;
+    const rawPrice = menuForm.menuPrice.value.trim();
+    const price = rawPrice === '' ? null : Number(rawPrice);
+    const price_label = menuForm.menuPriceLabel?.value.trim() || '';
+    const stock = Number(menuForm.menuStock?.value ?? 50);
+    const minimum_order = Number(menuForm.menuMinOrder?.value ?? 1);
+    const record_status = menuForm.menuStatus?.value || 'Active';
+    const image_url = menuForm.menuImage?.value.trim() || '';
     const description = menuForm.menuDesc.value.trim();
 
-    if (!name || price <= 0) {
-      showToast('Please enter a valid menu name and price.');
+    if (!name) {
+      showToast('Please enter a menu name.');
+      return;
+    }
+    if (price !== null && (!Number.isFinite(price) || price < 0)) {
+      showToast('Price must be 0 or higher (or blank for Contact for Pricing).');
+      return;
+    }
+    if (!Number.isFinite(stock) || stock < 0) {
+      showToast('Daily capacity must be 0 or greater.');
+      return;
+    }
+    if (!Number.isFinite(minimum_order) || minimum_order < 1) {
+      showToast('Minimum order must be at least 1.');
       return;
     }
 
-    const price_label = `Rp${price.toLocaleString('id-ID')}`;
-    if (editingId) {
-      menus = menus.map((m) =>
-        m.menu_id === editingId ? { ...m, name, category_name, price, price_label, description } : m
-      );
-      showToast(`Updated "${name}".`);
-    } else {
-      menus.unshift({
-        menu_id: Date.now(),
-        category_id: 1,
-        category_slug: category_name.toLowerCase().replace(/\s+/g, '-'),
-        category_name,
-        name,
-        description: description || 'Freshly prepared Mojo Kitchen catering dish.',
-        price,
-        price_label,
-        image_url: '/images/menu-tumpeng-nusantara-78e0a6.png',
-        is_available: true,
-      });
-      showToast(`Added "${name}" to catalog!`);
+    const submitBtn = menuForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    const res = await saveAdminMenuItem({
+      menu_id: editingId,
+      category_id,
+      name,
+      price,
+      price_label,
+      stock,
+      minimum_order,
+      record_status,
+      image_url,
+      description,
+    });
+    if (submitBtn) submitBtn.disabled = false;
+
+    if (!res.ok) {
+      showToast(res.error || 'Failed to save menu item to database.');
+      return;
     }
 
-    saveAdminMenus(menus);
     if (modalBackdrop) modalBackdrop.hidden = true;
-    renderMenuGrid(searchInput?.value || '');
+    showToast(editingId ? `Updated "${name}".` : `Added "${name}" to catalog!`);
+    await reloadAdminMenuData();
   });
 
   searchInput?.addEventListener('input', () => renderMenuGrid(searchInput.value));
-  renderMenuGrid();
-
-  if (new URLSearchParams(window.location.search).get('action') === 'add') {
-    openModal(null);
-  }
+  void reloadAdminMenuData().then(() => {
+    if (new URLSearchParams(window.location.search).get('action') === 'add') {
+      openModal(null);
+    }
+  });
 }
 
 /* ==========================================================================
    PAGE 3: Admin Orders, Payment Validation & Courier Assignment (admin-orders.html)
    ========================================================================== */
 if (adminPage === 'orders') {
-  let orders = loadAdminOrders();
+  let orders = [];
+  let activeCouriers = [];
   const tbody = document.getElementById('adminOrdersBody');
   const searchInput = document.getElementById('adminSearchInput');
   const statusFilter = document.getElementById('orderStatusFilter');
@@ -277,11 +363,30 @@ if (adminPage === 'orders') {
       return matchStatus && matchQ;
     });
 
+    if (filtered.length === 0) {
+      tbody.innerHTML =
+        '<tr><td colspan="7" style="color:#6b7280;text-align:center;">No orders match this filter.</td></tr>';
+      return;
+    }
+
     tbody.innerHTML = filtered
-      .map(
-        (o) => {
-          const safeOrderId = escapeHtml(o.order_id);
-          return `
+      .map((o) => {
+        const safeOrderId = escapeHtml(o.order_id);
+        const proofBtnHtml = o.proof_image
+          ? `<div style="margin-top:6px;"><button type="button" class="btn-admin-outline" style="padding:4px 8px;font-size:11px;" data-proof-path="${escapeHtml(o.proof_image)}">View Proof</button></div>`
+          : '';
+        const methodBadge = o.payment_method
+          ? `<div style="font-size:11px;color:#6b7280;margin-top:4px;">${escapeHtml(o.payment_method)}</div>`
+          : '';
+        const courierOptionsHtml = [
+          `<option value="Unassigned" ${!o.db_courier_id ? 'selected' : ''}>Unassigned</option>`,
+          ...activeCouriers.map(
+            (c) =>
+              `<option value="${escapeHtml(String(c.user_id))}" ${Number(o.db_courier_id) === Number(c.user_id) ? 'selected' : ''}>${escapeHtml(c.user_name)}</option>`
+          ),
+        ].join('');
+
+        return `
         <tr>
           <td><strong>${safeOrderId}</strong></td>
           <td>${escapeHtml(o.customer_name)}<br /><span style="font-size:11px;color:#6b7280;">${escapeHtml(o.city)}</span></td>
@@ -289,61 +394,111 @@ if (adminPage === 'orders') {
           <td>${escapeHtml(formatRp(o.amount))}</td>
           <td>
             <select class="table-select" data-pay-order="${safeOrderId}">
-              <option value="Pending" ${o.payment_status === 'Pending' ? 'selected' : ''}>Pending</option>
-              <option value="Paid" ${o.payment_status === 'Paid' ? 'selected' : ''}>Paid</option>
+              ${['Pending', 'Paid', 'Rejected', 'Refunded']
+                .map((st) => `<option value="${st}" ${o.payment_status === st ? 'selected' : ''}>${st}</option>`)
+                .join('')}
             </select>
+            ${methodBadge}
+            ${proofBtnHtml}
           </td>
           <td>
             <select class="table-select" data-status-order="${safeOrderId}">
-              ${['Pending', 'Preparing', 'On Delivery', 'Completed']
+              ${['Pending', 'Paid', 'Preparing', 'On Delivery', 'Completed', 'Cancelled']
                 .map((st) => `<option value="${escapeHtml(st)}" ${o.order_status === st ? 'selected' : ''}>${escapeHtml(st)}</option>`)
                 .join('')}
             </select>
           </td>
           <td>
             <select class="table-select" data-courier-order="${safeOrderId}">
-              ${COURIERS.map((c) => `<option value="${escapeHtml(c)}" ${o.courier === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              ${courierOptionsHtml}
             </select>
           </td>
         </tr>
       `;
-        }
-      )
+      })
       .join('');
   }
+
+  tbody?.addEventListener('click', async (e) => {
+    const proofBtn = e.target.closest('[data-proof-path]');
+    if (!proofBtn) return;
+    const proofPath = proofBtn.getAttribute('data-proof-path');
+    if (!proofPath) return;
+
+    proofBtn.disabled = true;
+    const res = await getPaymentProofSignedUrl(proofPath);
+    proofBtn.disabled = false;
+
+    if (!res.ok || !res.url) {
+      showToast(res.error || 'Unable to load payment proof.');
+      return;
+    }
+    window.open(res.url, '_blank', 'noopener,noreferrer');
+  });
 
   tbody?.addEventListener('change', async (e) => {
     const payId = e.target.getAttribute('data-pay-order');
     const stId = e.target.getAttribute('data-status-order');
     const cId = e.target.getAttribute('data-courier-order');
+    const nextVal = e.target.value;
+    const prevOrders = orders;
 
-    if (payId) {
-      orders = orders.map((o) => (o.order_id === payId ? { ...o, payment_status: e.target.value } : o));
-      saveAdminOrders(orders);
-      const changed = orders.find((o) => o.order_id === payId);
-      const synced = changed ? await updateAdminOrder(changed, 'payment_status', e.target.value) : false;
-      showToast(synced || !changed?.db_order_id ? `Payment for ${payId} set to ${e.target.value}.` : 'Saved locally; Supabase payment policy blocked the update.');
-    } else if (stId) {
-      orders = orders.map((o) => (o.order_id === stId ? { ...o, order_status: e.target.value } : o));
-      saveAdminOrders(orders);
-      const changed = orders.find((o) => o.order_id === stId);
-      const synced = changed ? await updateAdminOrder(changed, 'order_status', e.target.value) : false;
-      showToast(synced || !changed?.db_order_id ? `Order ${stId} updated to ${e.target.value}.` : 'Saved locally; Supabase order policy blocked the update.');
-    } else if (cId) {
-      orders = orders.map((o) => (o.order_id === cId ? { ...o, courier: e.target.value } : o));
-      saveAdminOrders(orders);
-      const changed = orders.find((o) => o.order_id === cId);
-      const synced = changed ? await updateAdminOrder(changed, 'courier', e.target.value) : false;
-      showToast(synced || !changed?.db_order_id ? `Courier ${e.target.value} assigned to ${cId}.` : 'Saved locally; Supabase delivery policy blocked the update.');
+    const orderKey = payId || stId || cId;
+    const field = payId ? 'payment_status' : stId ? 'order_status' : cId ? 'courier' : null;
+    if (!orderKey || !field) return;
+
+    const target = orders.find((o) => o.order_id === orderKey);
+    if (!target?.db_order_id) {
+      renderOrders();
+      showToast('Cannot update non-database order record.');
+      return;
     }
+
+    let reason = null;
+    if (payId && nextVal === 'Rejected') {
+      reason = window.prompt('Reason for rejecting this payment proof:', 'Invalid or unreadable transfer receipt.') || null;
+    } else if ((stId && nextVal === 'Cancelled') || (payId && nextVal === 'Refunded')) {
+      if (!window.confirm(`Cancel order ${orderKey}${target.payment_status === 'Paid' ? ' and mark payment Refunded' : ''}?`)) {
+        renderOrders();
+        return;
+      }
+      reason = window.prompt('Cancellation reason (optional):', 'Cancelled by administrator') || null;
+    }
+
+    const res = await updateAdminOrder(target, field, nextVal, reason);
+    if (!res.ok) {
+      orders = prevOrders;
+      renderOrders();
+      showToast(res.error || 'Database rejected this status update.');
+      return;
+    }
+
+    orders = orders.map((o) => {
+      if (o.order_id !== orderKey) return o;
+      return {
+        ...o,
+        order_status: res.order_status || o.order_status,
+        payment_status: res.payment_status || o.payment_status,
+        db_delivery_id: res.delivery_id !== undefined ? res.delivery_id : o.db_delivery_id,
+        db_courier_id: res.courier_id !== undefined ? res.courier_id : o.db_courier_id,
+        courier: res.courier_name || (res.courier_id ? o.courier : 'Unassigned'),
+      };
+    });
+    saveAdminOrders(orders);
+    renderOrders();
+    showToast(`Order ${orderKey} updated.`);
   });
 
   searchInput?.addEventListener('input', renderOrders);
   statusFilter?.addEventListener('change', renderOrders);
-  renderOrders();
-  void fetchAdminOrders().then((savedOrders) => {
-    if (!savedOrders) return;
-    orders = savedOrders;
+  Promise.all([fetchAdminOrders(), fetchActiveCouriers()]).then(([savedOrders, couriers]) => {
+    activeCouriers = Array.isArray(couriers) ? couriers : [];
+    if (savedOrders) {
+      orders = savedOrders;
+    } else {
+      orders = loadAdminOrders();
+      showToast('Could not reach Supabase orders; showing cached view.');
+    }
     renderOrders();
   });
 }

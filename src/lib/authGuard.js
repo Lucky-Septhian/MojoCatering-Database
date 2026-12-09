@@ -15,6 +15,13 @@ const SENSITIVE_LOCAL_KEYS = [
   'mojoPendingCheckout',
   'mojoCart',
   'mojoCoupon',
+  'mojoCouponData',
+  'mojoAddresses',
+  'mojoOrders',
+  'mojoReservations',
+  'mojoCourierJobs',
+  'mojoAdminOrders',
+  'mojoAdminMenus',
 ];
 
 /**
@@ -77,7 +84,7 @@ export async function getVerifiedSessionProfile() {
 
   if (profileError || !profile || profile.record_status !== 'Active') {
     await supabase.auth.signOut().catch(() => {});
-    clearLocalAuthState();
+    clearLocalAuthState({ clearUserData: true });
     return null;
   }
 
@@ -96,14 +103,14 @@ export async function requireAuth({ allowedRoles = [], loginUrl = '/customer/log
   }
 
   if (!supabase) {
-    clearLocalAuthState();
+    clearLocalAuthState({ clearUserData: true });
     window.location.replace(`${loginUrl}?error=service_unavailable`);
     return null;
   }
 
   const profile = await getVerifiedSessionProfile();
   if (!profile) {
-    clearLocalAuthState();
+    clearLocalAuthState({ clearUserData: true });
     window.location.replace(`${loginUrl}?error=auth_required`);
     return null;
   }
@@ -128,10 +135,13 @@ export async function requireAuth({ allowedRoles = [], loginUrl = '/customer/log
  * @returns {Promise<{ ok: boolean, error: Error | null }>}
  */
 export async function signOutUser({ redirectTo = null } = {}) {
+  let signOutError = null;
   if (supabase) {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      return { ok: false, error };
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) signOutError = error;
+    } catch (err) {
+      signOutError = err instanceof Error ? err : new Error('Sign out failed.');
     }
   }
 
@@ -141,5 +151,5 @@ export async function signOutUser({ redirectTo = null } = {}) {
     window.location.replace(redirectTo);
   }
 
-  return { ok: true, error: null };
+  return { ok: !signOutError, error: signOutError };
 }
