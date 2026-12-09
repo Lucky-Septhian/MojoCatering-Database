@@ -1,6 +1,6 @@
 import { loadCourierJobs, saveCourierJobs } from './data/courierData.js';
 import { requireAuth, signOutUser } from './lib/authGuard.js';
-import { fetchCourierJobs, updateCourierDelivery } from './data/supabaseStore.js';
+import { courierUpdateDeliveryWorkflow, fetchCourierJobs } from './data/supabaseStore.js';
 
 const courierPage = document.body.getAttribute('data-courier-page') || 'dashboard';
 const toastEl = document.getElementById('actionToast');
@@ -63,14 +63,27 @@ let jobs = loadCourierJobs();
 const remoteJobsPromise = fetchCourierJobs();
 
 async function advanceJob(job) {
-  job.status = 'In Progress';
-  saveCourierJobs(jobs);
-  localStorage.setItem('mojoActiveDelivery', JSON.stringify(job));
-  const updated = await updateCourierDelivery(job, {
+  if (!job || job.status !== 'Pending') {
+    showToast('Only pending deliveries can be started.');
+    return false;
+  }
+
+  const res = await courierUpdateDeliveryWorkflow(job, {
     status: 'Out For Delivery',
     notes: job.delivery_notes || job.notes || '',
   });
-  if (!updated && job.db_delivery_id) showToast('Delivery update saved locally; Supabase could not be updated.');
+
+  if (!res.ok) {
+    showToast(res.error || 'Unable to start delivery.');
+    return false;
+  }
+
+  job.status = 'In Progress';
+  job.delivery_status = 'Out For Delivery';
+  job.picked_up_at = res.picked_up_at || new Date().toISOString();
+  saveCourierJobs(jobs);
+  localStorage.setItem('mojoActiveDelivery', JSON.stringify(job));
+  return true;
 }
 
 /* ==========================================================================
@@ -103,11 +116,23 @@ if (courierPage === 'dashboard') {
   }
 
   startCurrentBtn?.addEventListener('click', async () => {
-    const targetJob = jobs.find((j) => j.status === 'Pending') || jobs[0];
+    const targetJob = jobs.find((j) => j.status === 'Pending');
     if (targetJob) {
-      await advanceJob(targetJob);
+      const ok = await advanceJob(targetJob);
+      if (ok) {
+        window.location.href = '/courier/delivery.html';
+      }
+      return;
     }
-    window.location.href = '/courier/delivery.html';
+
+    const activeJob = jobs.find((j) => j.status === 'In Progress');
+    if (activeJob) {
+      localStorage.setItem('mojoActiveDelivery', JSON.stringify(activeJob));
+      window.location.href = '/courier/delivery.html';
+      return;
+    }
+
+    showToast('No pending or active deliveries assigned right now.');
   });
 
   callCurrentBtn?.addEventListener('click', () => {
@@ -131,7 +156,7 @@ if (courierPage === 'jobs') {
   const filterTabs = Array.from(document.querySelectorAll('[data-job-filter]'));
   const searchInput = document.getElementById('courierSearchInput');
 
-  let activeFilter = 'In Progress';
+  let activeFilter = 'All';
   let searchQuery = '';
 
   function renderJobs() {
@@ -217,16 +242,11 @@ if (courierPage === 'jobs') {
   }
 
   filterTabs.forEach((tab) => {
+    tab.classList.toggle('jobs-tab--active', (tab.getAttribute('data-job-filter') || 'All') === activeFilter);
     tab.addEventListener('click', () => {
       activeFilter = tab.getAttribute('data-job-filter') || 'All';
       filterTabs.forEach((t) => t.classList.toggle('jobs-tab--active', t === tab));
       renderJobs();
-      void remoteJobsPromise.then((remoteJobs) => {
-        if (!remoteJobs) return;
-        jobs = remoteJobs;
-        saveCourierJobs(jobs);
-        renderJobs();
-      });
     });
   });
 
@@ -240,10 +260,25 @@ if (courierPage === 'jobs') {
     if (advBtn) {
       const code = advBtn.getAttribute('data-advance');
       const target = jobs.find((j) => j.order_code === code);
-      if (target) {
-        await advanceJob(target);
-        window.location.href = '/courier/delivery.html';
+      if (!target) return;
+
+      if (target.status === 'Pending') {
+        advBtn.disabled = true;
+        const ok = await advanceJob(target);
+        advBtn.disabled = false;
+        if (ok) {
+          window.location.href = '/courier/delivery.html';
+        }
+        return;
       }
+
+      if (target.status === 'In Progress') {
+        localStorage.setItem('mojoActiveDelivery', JSON.stringify(target));
+        window.location.href = '/courier/confirm.html';
+        return;
+      }
+
+      showToast('This delivery has already been completed.');
       return;
     }
 
@@ -254,6 +289,12 @@ if (courierPage === 'jobs') {
   });
 
   renderJobs();
+  void remoteJobsPromise.then((remoteJobs) => {
+    if (!remoteJobs) return;
+    jobs = remoteJobs;
+    saveCourierJobs(jobs);
+    renderJobs();
+  });
 }
 
 /* ==========================================================================

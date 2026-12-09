@@ -140,20 +140,20 @@ loginForm?.addEventListener('submit', (event) => {
         .maybeSingle();
 
       if (profileError) {
-        await supabase.auth.signOut();
-        clearLocalAuthState();
+        await supabase.auth.signOut().catch(() => {});
+        clearLocalAuthState({ clearUserData: true });
         showFeedback(profileError.message, 'error');
         return;
       }
       if (!profile) {
-        await supabase.auth.signOut();
-        clearLocalAuthState();
+        await supabase.auth.signOut().catch(() => {});
+        clearLocalAuthState({ clearUserData: true });
         showFeedback('Your account profile was not found. Please contact support.', 'error');
         return;
       }
       if (profile.record_status !== 'Active') {
-        await supabase.auth.signOut();
-        clearLocalAuthState();
+        await supabase.auth.signOut().catch(() => {});
+        clearLocalAuthState({ clearUserData: true });
         showFeedback('Your account is inactive. Please contact support.', 'error');
         return;
       }
@@ -166,12 +166,13 @@ loginForm?.addEventListener('submit', (event) => {
       };
       const destination = destinations[role];
       if (!destination) {
-        await supabase.auth.signOut();
-        clearLocalAuthState();
+        await supabase.auth.signOut().catch(() => {});
+        clearLocalAuthState({ clearUserData: true });
         showFeedback('Your account has an unsupported role. Please contact support.', 'error');
         return;
       }
 
+      clearLocalAuthState({ clearUserData: true });
       syncLocalAuthState(profile);
       window.location.href = destination;
     } catch (error) {
@@ -295,22 +296,30 @@ if (resendBtn && resendPrefix) {
 const resetPasswordForm = document.getElementById('resetPasswordForm');
 if (resetPasswordForm) {
   let hasRecoverySession = false;
+  const searchParams = new URLSearchParams(window.location.search);
+  const urlIndicatesRecovery =
+    window.location.hash.includes('type=recovery') ||
+    searchParams.get('type') === 'recovery' ||
+    searchParams.has('code') ||
+    searchParams.has('token_hash');
 
   if (!supabase) {
     showFeedback('Account service is unavailable. Please try again later.', 'error');
   } else {
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data?.session) {
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session && urlIndicatesRecovery)) {
         hasRecoverySession = true;
-      } else {
-        showFeedback('Open the password reset link from your email to continue.', 'error');
+        showFeedback('Recovery link verified. Enter your new password.');
       }
     });
 
-    supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY' || (event === 'SIGNED_IN' && session)) {
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data?.session && urlIndicatesRecovery) {
         hasRecoverySession = true;
-        showFeedback('Recovery link verified. Enter your new password.');
+      } else if (data?.session && !urlIndicatesRecovery && !hasRecoverySession) {
+        showFeedback('To change your password while logged in, please use Profile > Security.', 'error');
+      } else if (!urlIndicatesRecovery && !hasRecoverySession) {
+        showFeedback('Open the password reset link from your email to continue.', 'error');
       }
     });
   }
@@ -340,12 +349,12 @@ if (resetPasswordForm) {
         return;
       }
 
-      if (!hasRecoverySession) {
+      if (!hasRecoverySession && urlIndicatesRecovery) {
         const { data } = await supabase.auth.getSession();
         hasRecoverySession = Boolean(data?.session);
       }
       if (!hasRecoverySession) {
-        showFeedback('Your password reset link is invalid or has expired. Please request a new one.', 'error');
+        showFeedback('Your password reset link is invalid, expired, or requires Profile > Security.', 'error');
         return;
       }
 
@@ -358,7 +367,7 @@ if (resetPasswordForm) {
         }
 
         await supabase.auth.signOut().catch(() => {});
-        clearLocalAuthState();
+        clearLocalAuthState({ clearUserData: true });
         window.location.replace('/customer/login.html?reset=success');
       } catch (error) {
         console.error(error);

@@ -1,6 +1,4 @@
 import {
-  COUPONS,
-  DEFAULT_SAMPLE_CART,
   calculateTotals,
   formatRp,
   loadCart,
@@ -8,13 +6,18 @@ import {
   saveCart,
   saveCoupon,
 } from './data/cartStore.js';
+import {
+  saveCartToSupabase,
+  syncCartFromSupabase,
+  validateCouponCode,
+} from './data/supabaseStore.js';
+import { requireAuth } from './lib/authGuard.js';
 import { escapeHtml, safeImageUrl } from './lib/sanitize.js';
 import { initNavbar, syncCartBadge } from './navbar.js';
 
 const cartListEl = document.getElementById('cartList');
 const cartEmptyEl = document.getElementById('cartEmpty');
 const cartSearchInput = document.getElementById('cartSearchInput');
-const restoreSampleBtn = document.getElementById('restoreSampleBtn');
 
 const summaryTotalItemsEl = document.getElementById('summaryTotalItems');
 const summarySubtotalEl = document.getElementById('summarySubtotal');
@@ -28,7 +31,7 @@ const promoStatus = document.getElementById('promoStatus');
 const checkoutBtn = document.getElementById('checkoutBtn');
 const toastEl = document.getElementById('actionToast');
 
-let cartItems = loadCart({ seedIfEmpty: true });
+let cartItems = [];
 let activeCoupon = loadCoupon();
 let searchQuery = '';
 let openNoteMenuId = null;
@@ -41,10 +44,22 @@ function showToast(message) {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
     toastEl.classList.remove('toast--visible');
-  }, 2500);
+  }, 2600);
 }
 
-initNavbar({ onToast: showToast });
+function invalidatePendingCheckoutIdempotency() {
+  try {
+    const raw = localStorage.getItem('mojoPendingCheckout');
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.idempotency_key) {
+      delete parsed.idempotency_key;
+      localStorage.setItem('mojoPendingCheckout', JSON.stringify(parsed));
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function renderSummary() {
   const { totalItems, subtotal, deliveryFee, tax, discount, total } =
@@ -61,14 +76,21 @@ function renderSummary() {
   }
   if (summaryTotalEl) summaryTotalEl.textContent = formatRp(total);
 
+  const isEmpty = cartItems.length === 0;
   if (checkoutBtn) {
-    checkoutBtn.classList.toggle('btn-checkout--disabled', cartItems.length === 0);
+    checkoutBtn.classList.toggle('btn-checkout--disabled', isEmpty);
+    checkoutBtn.setAttribute('aria-disabled', String(isEmpty));
+    checkoutBtn.tabIndex = isEmpty ? -1 : 0;
   }
 
   if (promoStatus) {
-    promoStatus.textContent = activeCoupon
-      ? `Applied: ${activeCoupon.label}`
-      : 'Try: MOJO10 or TUMPENG50';
+    if (activeCoupon && subtotal > 0 && subtotal < Number(activeCoupon.minimum_purchase || 0)) {
+      promoStatus.textContent = `${activeCoupon.code} requires minimum subtotal ${formatRp(activeCoupon.minimum_purchase)}.`;
+    } else if (activeCoupon) {
+      promoStatus.textContent = `Applied: ${activeCoupon.label}`;
+    } else {
+      promoStatus.textContent = 'Try: MOJO10, TUMPENG50, HEMAT25K, PROMO15';
+    }
   }
   if (promoInput && activeCoupon && !promoInput.value) {
     promoInput.value = activeCoupon.code;
@@ -83,7 +105,7 @@ function renderCart() {
     (item) =>
       !q ||
       item.name.toLowerCase().includes(q) ||
-      item.description.toLowerCase().includes(q)
+      (item.description || '').toLowerCase().includes(q)
   );
 
   if (!cartListEl || !cartEmptyEl) return;
@@ -104,21 +126,26 @@ function renderCart() {
   }
 
   cartListEl.innerHTML = visibleItems
-    .map(
-      (item) => {
-        const safeId = escapeHtml(item.menu_id);
-        const safeName = escapeHtml(item.name);
-        const safeDesc = escapeHtml(item.description);
-        const safeImg = escapeHtml(safeImageUrl(item.image_url));
-        const safeNote = escapeHtml(item.note || '');
-        const safeQty = escapeHtml(item.qty);
-        return `
+    .map((item) => {
+      const safeId = escapeHtml(item.menu_id);
+      const safeName = escapeHtml(item.name);
+      const safeDesc = escapeHtml(item.description);
+      const safeImg = escapeHtml(safeImageUrl(item.image_url));
+      const safeNote = escapeHtml(item.note || '');
+      const safeQty = escapeHtml(item.qty);
+      const minOrder = Math.max(1, Number(item.minimum_order) || 1);
+      const minHint =
+        minOrder > 1
+          ? `<p class="cart-item__note-tag" style="color:#6b7280;">Min. order: ${escapeHtml(minOrder)} portions</p>`
+          : '';
+      return `
       <article class="cart-item" data-menu-id="${safeId}">
         <div class="cart-item__main">
           <img src="${safeImg}" alt="${safeName}" class="cart-item__thumb" width="72" height="72" />
           <div class="cart-item__info">
             <h2 class="cart-item__name">${safeName}</h2>
             <p class="cart-item__desc">${safeDesc}</p>
+            ${minHint}
             ${item.note ? `<p class="cart-item__note-tag">Note: ${safeNote}</p>` : ''}
           </div>
           <div class="cart-item__right">
@@ -149,8 +176,7 @@ function renderCart() {
         </div>
       </article>
     `;
-      }
-    )
+    })
     .join('');
 
   renderSummary();
@@ -164,18 +190,29 @@ cartListEl?.addEventListener('click', (event) => {
   const idx = cartItems.findIndex((item) => item.menu_id === id);
   if (idx === -1) return;
 
+  const target = cartItems[idx];
+  const minOrder = Math.max(1, Number(target.minimum_order) || 1);
+
   if (action === 'inc') {
-    cartItems[idx].qty += 1;
+    if (target.stock !== null && target.stock !== undefined && target.qty >= target.stock) {
+      showToast(`Maximum daily capacity (${target.stock}) reached for "${target.name}".`);
+      return;
+    }
+    target.qty += 1;
   } else if (action === 'dec') {
-    if (cartItems[idx].qty > 1) {
-      cartItems[idx].qty -= 1;
+    if (target.qty > minOrder) {
+      target.qty -= 1;
     } else {
-      const removed = cartItems[idx].name;
+      const removed = target.name;
       cartItems.splice(idx, 1);
-      showToast(`Removed "${removed}" from cart.`);
+      showToast(
+        minOrder > 1
+          ? `Removed "${removed}" (minimum order is ${minOrder}).`
+          : `Removed "${removed}" from cart.`
+      );
     }
   } else if (action === 'remove') {
-    const removed = cartItems[idx].name;
+    const removed = target.name;
     cartItems.splice(idx, 1);
     showToast(`Removed "${removed}" from cart.`);
   } else if (action === 'toggle-note') {
@@ -184,12 +221,14 @@ cartListEl?.addEventListener('click', (event) => {
     return;
   } else if (action === 'save-note') {
     const input = cartListEl.querySelector(`[data-note-input="${id}"]`);
-    cartItems[idx].note = (input?.value || '').trim();
+    target.note = (input?.value || '').trim();
     openNoteMenuId = null;
     showToast('Item note saved.');
   }
 
   saveCart(cartItems);
+  invalidatePendingCheckoutIdempotency();
+  void saveCartToSupabase(cartItems);
   renderCart();
 });
 
@@ -198,34 +237,56 @@ cartSearchInput?.addEventListener('input', () => {
   renderCart();
 });
 
-promoForm?.addEventListener('submit', (event) => {
+promoForm?.addEventListener('submit', async (event) => {
   event.preventDefault();
   const code = (promoInput?.value || '').trim().toUpperCase();
   if (!code) {
     activeCoupon = null;
     saveCoupon('');
+    invalidatePendingCheckoutIdempotency();
     renderSummary();
     showToast('Promo code cleared.');
     return;
   }
 
-  const matched = COUPONS[code];
-  if (!matched) {
-    showToast('Invalid promo code. Try MOJO10 or TUMPENG50.');
+  if (cartItems.length === 0) {
+    showToast('Add catering items before applying a promo code.');
     return;
   }
 
-  activeCoupon = matched;
-  saveCoupon(code);
+  const { subtotal } = calculateTotals(cartItems, null);
+  const result = await validateCouponCode(code, subtotal);
+  if (!result.valid || !result.coupon) {
+    showToast(result.error || 'Invalid promo code.');
+    if (promoStatus) promoStatus.textContent = result.error || 'Invalid promo code.';
+    return;
+  }
+
+  activeCoupon = result.coupon;
+  saveCoupon(result.coupon);
+  invalidatePendingCheckoutIdempotency();
   renderSummary();
   showToast(`Promo code ${code} applied!`);
 });
 
-restoreSampleBtn?.addEventListener('click', () => {
-  cartItems = DEFAULT_SAMPLE_CART.map((item) => ({ ...item }));
-  saveCart(cartItems);
-  renderCart();
-  showToast('Sample catering items loaded.');
+checkoutBtn?.addEventListener('click', (event) => {
+  if (cartItems.length === 0) {
+    event.preventDefault();
+    showToast('Your cart is empty. Add items before checking out.');
+  }
 });
 
-renderCart();
+async function initCartPage() {
+  const profile = await requireAuth({ allowedRoles: ['customer', 'admin', 'courier'] });
+  if (!profile) return;
+
+  initNavbar({ onToast: showToast });
+  cartItems = loadCart({ seedIfEmpty: false });
+  renderCart();
+
+  const syncedItems = await syncCartFromSupabase();
+  cartItems = syncedItems;
+  renderCart();
+}
+
+void initCartPage();
