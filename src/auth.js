@@ -1,5 +1,11 @@
-import { clearLocalAuthState, syncLocalAuthState } from './lib/authGuard.js';
+import {
+  ROLE_HOME,
+  clearLocalAuthState,
+  getVerifiedSessionProfile,
+  syncLocalAuthState,
+} from './lib/authGuard.js';
 import { supabase } from './lib/supabase.js';
+import { showConfirmDialog } from './ui/dialog.js';
 
 const feedbackEl = document.getElementById('authFeedback');
 
@@ -28,7 +34,75 @@ function validatePasswordStrength(password) {
   return '';
 }
 
+function getSafeReturnTo(role = 'customer') {
+  const raw = new URLSearchParams(window.location.search).get('returnTo') || '';
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
+    return null;
+  }
+  const normalizedRole = String(role || 'customer').toLowerCase();
+  if (normalizedRole === 'customer' && raw.startsWith('/customer/') && !raw.includes('/login.html') && !raw.includes('/register.html')) {
+    return raw;
+  }
+  if (normalizedRole === 'admin' && raw.startsWith('/admin/')) {
+    return raw;
+  }
+  if (normalizedRole === 'courier' && raw.startsWith('/courier/')) {
+    return raw;
+  }
+  return null;
+}
+
+function initPasswordToggles() {
+  document.querySelectorAll('.auth-password-wrap input[type="password"]').forEach((input) => {
+    const wrap = input.parentElement;
+    if (!wrap || wrap.querySelector('.auth-password-toggle')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'auth-password-toggle';
+    btn.textContent = 'Show';
+    btn.setAttribute('aria-label', 'Show password');
+    btn.setAttribute('aria-pressed', 'false');
+
+    btn.addEventListener('click', () => {
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.textContent = showing ? 'Show' : 'Hide';
+      btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      btn.setAttribute('aria-pressed', String(!showing));
+    });
+
+    wrap.appendChild(btn);
+  });
+}
+
+initPasswordToggles();
+
+/* Redirect already authenticated users away from Login & Register */
 const registerForm = document.getElementById('registerForm');
+const loginForm = document.getElementById('loginForm');
+
+if (loginForm || registerForm) {
+  void getVerifiedSessionProfile().then((profile) => {
+    if (!profile) return;
+    const role = String(profile.user_role || '').toLowerCase();
+    const target = getSafeReturnTo(role) || ROLE_HOME[role] || '/customer/index.html';
+    window.location.replace(target);
+  });
+}
+
+/* Terms of Service Modal on Register */
+const openTermsBtn = document.getElementById('openTermsBtn');
+openTermsBtn?.addEventListener('click', () => {
+  void showConfirmDialog({
+    title: 'Terms of Service & Privacy Policy',
+    message:
+      'By registering with Mojo Kitchen Catering Co. (Kota Malang), you agree to provide accurate delivery and event details, follow booking lead times (H-1 regular, H-2 Special Pre-Order & Reservations), and allow us to process your account and order information solely to fulfill catering services.',
+    confirmLabel: 'Understood',
+    cancelLabel: 'Close',
+  });
+});
+
 registerForm?.addEventListener('submit', (event) => {
   event.preventDefault();
   void (async () => {
@@ -67,7 +141,7 @@ registerForm?.addEventListener('submit', (event) => {
 
     submitButton.disabled = true;
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -81,7 +155,22 @@ registerForm?.addEventListener('submit', (event) => {
         return;
       }
 
-      showFeedback(`Registration started. Check ${email} to confirm your account.`);
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        showFeedback('This email is already registered. Please log in or reset your password.', 'error');
+        return;
+      }
+
+      if (data?.session) {
+        const profile = await getVerifiedSessionProfile();
+        if (profile) {
+          const role = String(profile.user_role || '').toLowerCase();
+          window.location.replace(getSafeReturnTo(role) || ROLE_HOME[role] || '/customer/index.html');
+          return;
+        }
+      }
+
+      registerForm.reset();
+      showFeedback(`Account created! Please check ${email} to confirm your email before logging in.`);
     } catch (error) {
       console.error(error);
       showFeedback(getErrorMessage(error), 'error');
@@ -91,7 +180,6 @@ registerForm?.addEventListener('submit', (event) => {
   })();
 });
 
-const loginForm = document.getElementById('loginForm');
 if (loginForm) {
   const loginParams = new URLSearchParams(window.location.search);
   const errorParam = loginParams.get('error');
@@ -102,6 +190,14 @@ if (loginForm) {
     showFeedback('Authentication service is unavailable.', 'error');
   } else if (resetParam === 'success') {
     showFeedback('Password updated successfully. Please log in with your new password.');
+  }
+
+  const returnToParam = loginParams.get('returnTo');
+  if (returnToParam) {
+    const regLink = document.querySelector('.auth-switch a[href="/customer/register.html"]');
+    if (regLink) {
+      regLink.href = `/customer/register.html?returnTo=${encodeURIComponent(returnToParam)}`;
+    }
   }
 }
 
@@ -159,12 +255,7 @@ loginForm?.addEventListener('submit', (event) => {
       }
 
       const role = profile.user_role.toLowerCase();
-      const destinations = {
-        customer: '/customer/index.html',
-        courier: '/courier/dashboard.html',
-        admin: '/admin/dashboard.html',
-      };
-      const destination = destinations[role];
+      const destination = getSafeReturnTo(role) || ROLE_HOME[role];
       if (!destination) {
         await supabase.auth.signOut().catch(() => {});
         clearLocalAuthState({ clearUserData: true });
@@ -204,11 +295,12 @@ forgotForm?.addEventListener('submit', (event) => {
       return;
     }
 
-    if (submitButton) submitButton.disabled = true;
+    submitButton.disabled = true;
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: new URL('/customer/reset-password.html', window.location.origin).toString(),
       });
+
       if (error) {
         showFeedback(error.message, 'error');
         return;
@@ -219,7 +311,7 @@ forgotForm?.addEventListener('submit', (event) => {
       console.error(error);
       showFeedback(getErrorMessage(error), 'error');
     } finally {
-      if (submitButton) submitButton.disabled = false;
+      submitButton.disabled = false;
     }
   })();
 });
@@ -228,8 +320,8 @@ forgotForm?.addEventListener('submit', (event) => {
 const sentEmailEl = document.getElementById('sentEmailAddress');
 const sentParams = new URLSearchParams(window.location.search);
 const sentEmail = (sentParams.get('email') || '').trim();
-if (sentEmailEl && sentEmail) {
-  sentEmailEl.textContent = sentEmail;
+if (sentEmailEl) {
+  sentEmailEl.textContent = sentEmail || 'your email address';
 }
 
 const resendBtn = document.getElementById('resendBtn');
@@ -292,7 +384,7 @@ if (resendBtn && resendPrefix) {
   });
 }
 
-/* Reset Password Page — handle PASSWORD_RECOVERY session and update password */
+/* Reset Password Page — strictly require recovery flow session */
 const resetPasswordForm = document.getElementById('resetPasswordForm');
 if (resetPasswordForm) {
   let hasRecoverySession = false;

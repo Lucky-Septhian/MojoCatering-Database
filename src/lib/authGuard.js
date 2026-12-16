@@ -111,7 +111,11 @@ export async function requireAuth({ allowedRoles = [], loginUrl = '/customer/log
   const profile = await getVerifiedSessionProfile();
   if (!profile) {
     clearLocalAuthState({ clearUserData: true });
-    window.location.replace(`${loginUrl}?error=auth_required`);
+    const returnTarget = `${window.location.pathname || ''}${window.location.search || ''}`;
+    const returnParam = returnTarget && !returnTarget.includes('/login.html')
+      ? `&returnTo=${encodeURIComponent(returnTarget)}`
+      : '';
+    window.location.replace(`${loginUrl}?error=auth_required${returnParam}`);
     return null;
   }
 

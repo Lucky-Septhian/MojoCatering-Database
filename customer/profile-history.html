@@ -1,13 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Order History — Mojo Kitchen Catering</title>
+    <title>Order History â€” Mojo Kitchen Catering</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/profile.css" />
@@ -18,9 +18,9 @@
         <nav class="navbar" aria-label="Primary navigation">
           <ul class="nav-links">
             <li><a href="/customer/index.html" class="nav-link">Home</a></li>
-            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
-            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
             <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
           </ul>
           <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
           <div class="nav-actions nav-actions--guest" id="guestNavActions">
@@ -30,13 +30,13 @@
           <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
             <div class="user-profile-menu">
               <button type="button" class="user-profile-trigger user-profile-trigger--active" id="profileMenuBtn" aria-haspopup="menu" aria-expanded="false">
-                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <span class="user-profile-name" id="navbarUserName">Account</span>
                 <img src="/images/icon-account.svg" alt="Account profile" width="44" height="44" class="user-profile-avatar" />
               </button>
               <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
                 <div class="profile-dropdown__header">
                   <span class="profile-dropdown__label">Signed in as</span>
-                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Account</strong>
                 </div>
                 <button type="button" class="profile-dropdown__logout" id="logoutBtn" role="menuitem">Logout</button>
               </div>
@@ -53,38 +53,90 @@
         <aside class="profile-sidebar" aria-label="Account navigation">
           <nav class="profile-nav">
             <a href="/customer/profile.html" class="profile-nav__item">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" stroke="currentColor" stroke-width="1.8"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" stroke="currentColor" stroke-width="1.8"/></svg>
               <span>Profile</span>
             </a>
-            <a href="/customer/profile-orders.html" class="profile-nav__item">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 4h16v16H4V4zm4 4h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <a href="/customer/profile-orders.html" class="profile-nav__item" data-customer-only="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4h16v16H4V4zm4 4h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
               <span>My Orders</span>
             </a>
-            <a href="/customer/profile-history.html" class="profile-nav__item profile-nav__item--active">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <a href="/customer/profile-history.html" class="profile-nav__item profile-nav__item--active" data-customer-only="true" aria-current="page">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
               <span>Order History</span>
             </a>
-            <a href="/customer/profile-addresses.html" class="profile-nav__item">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="11" r="2" stroke="currentColor" stroke-width="1.8"/></svg>
+            <a href="/customer/profile-addresses.html" class="profile-nav__item" data-customer-only="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="11" r="2" stroke="currentColor" stroke-width="1.8"/></svg>
               <span>Saved Addresses</span>
             </a>
             <a href="/customer/profile-security.html" class="profile-nav__item">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
               <span>Security</span>
+            </a>
+            <a href="/admin/dashboard.html" class="profile-nav__item profile-nav__item--portal" id="staffPortalNavLink" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12l9-9 9 9M5 10v10h14V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Operations Portal</span>
             </a>
           </nav>
         </aside>
 
         <div class="profile-main">
           <section class="profile-card">
-            <div class="pcard-header">
+            <div class="pcard-header pcard-header--wrap">
               <h1 class="pcard-title">Order History</h1>
-              <span class="status-pill status-pill--completed">All Completed</span>
+              <div class="filter-tabs" role="tablist" aria-label="Filter past orders">
+                <button type="button" class="filter-tab filter-tab--active" data-history-filter="all" role="tab" aria-selected="true">All</button>
+                <button type="button" class="filter-tab" data-history-filter="Completed" role="tab" aria-selected="false">Completed</button>
+                <button type="button" class="filter-tab" data-history-filter="Cancelled" role="tab" aria-selected="false">Cancelled</button>
+              </div>
             </div>
-            <div class="order-full-list" id="historyList"></div>
+            <div class="order-full-list" id="historyList">
+              <p class="profile-loading">Loading order history...</p>
+            </div>
           </section>
         </div>
       </main>
+    </div>
+
+    <!-- Immutable Order Review Modal -->
+    <div class="review-modal-backdrop" id="reviewModalBackdrop" hidden>
+      <div class="review-modal" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+        <div class="review-modal__header">
+          <h2 class="review-modal__title" id="reviewModalTitle">Write a Review</h2>
+          <button type="button" class="review-modal__close" id="reviewModalClose" aria-label="Close review modal">&times;</button>
+        </div>
+        <p class="review-modal__order" id="reviewOrderLabel">Order #</p>
+
+        <form class="pform" id="reviewForm" novalidate>
+          <div class="pfield">
+            <span class="plabel">Your Rating</span>
+            <div class="star-picker" id="reviewStarPicker" role="radiogroup" aria-label="Rating out of 5 stars">
+              <button type="button" class="star-btn star-btn--active" data-star="1" aria-label="1 star">&#9733;</button>
+              <button type="button" class="star-btn star-btn--active" data-star="2" aria-label="2 stars">&#9733;</button>
+              <button type="button" class="star-btn star-btn--active" data-star="3" aria-label="3 stars">&#9733;</button>
+              <button type="button" class="star-btn star-btn--active" data-star="4" aria-label="4 stars">&#9733;</button>
+              <button type="button" class="star-btn star-btn--active" data-star="5" aria-label="5 stars">&#9733;</button>
+            </div>
+          </div>
+
+          <div class="pfield">
+            <label class="plabel" for="reviewComment">Share Your Experience (cannot be edited after submission)</label>
+            <textarea
+              id="reviewComment"
+              name="comment"
+              class="ptexarea"
+              rows="4"
+              placeholder="Tell us about the food quality, presentation, and delivery..."
+              required
+            ></textarea>
+          </div>
+
+          <div id="reviewError" class="pform-error" role="alert" hidden></div>
+
+          <div class="pform-actions">
+            <button type="submit" class="btn-green" id="submitReviewBtn">Submit Review</button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <div class="toast" id="actionToast" role="status" aria-live="polite"></div>

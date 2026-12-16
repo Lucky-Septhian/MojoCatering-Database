@@ -196,7 +196,6 @@ payNowBtn?.addEventListener('click', async () => {
   }
 
   if (
-    !pendingCheckout?.is_custom ||
     !pendingCheckout?.address?.recipient_name ||
     !pendingCheckout?.address?.street_address ||
     !pendingCheckout?.delivery_date ||
@@ -306,9 +305,10 @@ async function initPaymentPage() {
   }
 
   if (
-    !pendingCheckout?.is_custom ||
     !pendingCheckout?.address?.recipient_name ||
-    !pendingCheckout?.address?.street_address
+    !pendingCheckout?.address?.street_address ||
+    !pendingCheckout?.delivery_date ||
+    !pendingCheckout?.delivery_time
   ) {
     window.location.replace('/customer/checkout.html');
     return;

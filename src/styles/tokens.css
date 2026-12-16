@@ -1,0 +1,200 @@
+/* ==========================================================================
+   Mojo Kitchen — "Pandan Forest & Golden Hour" Design System Tokens
+   Synthesizes DESIGN.md editorial farm-stand clarity with Indonesian
+   Nusantara catering warmth (Pandan Forest, Golden Turmeric, Cream Rice Canvas).
+   ========================================================================== */
+
+:root {
+  /* 1. Core Brand & Action Palette (WCAG AA/AAA Verified) */
+  --brand-forest: #064638;
+  --brand-forest-hover: #043429;
+  --brand-forest-active: #03261e;
+  --brand-forest-soft: #dce7dc;
+  --brand-forest-surface: #eef4ed;
+  --brand-forest-border: #b8ceb8;
+
+  /* Signature Conversion Accent — Golden Turmeric Glow (paired with --ink-primary) */
+  --brand-turmeric: #f3c63b;
+  --brand-turmeric-hover: #e5b524;
+  --brand-turmeric-soft: #fcf3cf;
+  --brand-turmeric-border: #e6c86e;
+
+  /* Heritage Sambal Terracotta — Reserved for urgency, spicy tags & destructive states */
+  --brand-terracotta: #b8332a;
+  --brand-terracotta-hover: #96261f;
+  --brand-terracotta-soft: #fdf2f1;
+  --brand-terracotta-border: #f3c6c2;
+
+  /* Backwards-Compatible Semantic Brand Aliases */
+  --brand-emerald: var(--brand-forest);
+  --brand-emerald-hover: var(--brand-forest-hover);
+  --brand-emerald-active: var(--brand-forest-active);
+  --brand-emerald-soft: var(--brand-forest-soft);
+  --brand-emerald-surface: var(--brand-forest-surface);
+  --brand-emerald-border: var(--brand-forest-border);
+
+  --brand-crimson: var(--brand-terracotta);
+  --brand-crimson-hover: var(--brand-terracotta-hover);
+  --brand-crimson-soft: var(--brand-terracotta-soft);
+  --brand-crimson-border: var(--brand-terracotta-border);
+
+  --brand-gold: #8f5806;
+  --brand-gold-accent: #c98312;
+  --brand-gold-soft: var(--brand-turmeric-soft);
+  --brand-gold-border: var(--brand-turmeric-border);
+
+  /* 2. Organic Layered Surfaces (DESIGN.md Rhythm) */
+  --bg-canvas: #f5f3e8;
+  --bg-sage: #dce7dc;
+  --bg-sand: #ebe1cf;
+  --bg-workspace: #f3f2ea;
+  --surface: #ffffff;
+  --surface-warm: #faf9f2;
+  --surface-muted: #ece9dc;
+  --surface-subtle: #f8f7f0;
+
+  /* 3. Typography Ink (Forest Shadow & Warm Olive-Slate) */
+  --ink-primary: #0e1712;
+  --ink-secondary: #46534b;
+  --ink-muted: #65726a;
+  --ink-inverse: #ffffff;
+  --ink-on-forest: #f5f3e8;
+
+  /* 4. Organic Hairlines & Control Strokes */
+  --border-subtle: #e2dfd1;
+  --border-default: #cac6b5;
+  --border-strong: #8a887a;
+
+  /* 5. Semantic Status Pairs (>= 4.5:1 Contrast) */
+  --status-pending-bg: #fcf2cb;
+  --status-pending-ink: #7a4b04;
+  --status-paid-bg: #d9ecdc;
+  --status-paid-ink: #064638;
+  --status-info-bg: #dde9f6;
+  --status-info-ink: #16437e;
+  --status-danger-bg: #fbe3e1;
+  --status-danger-ink: #8f2119;
+  --status-neutral-bg: #eae8dd;
+  --status-neutral-ink: #38423c;
+
+  /* 6. Typography Families */
+  --font-brand: 'Averia Serif Libre', 'Playfair Display', Georgia, serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-editorial: 'Playfair Display', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* 7. Type Scale */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-heading: clamp(1.95rem, 3.4vw, 2.85rem);
+  --text-display: clamp(2.5rem, 5vw, 4.35rem);
+
+  /* 8. 4px-Base Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* 9. Shapes & Radii (Pill CTAs + Soft 20-24px Photography/Cards) */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-card: 24px;
+  --radius-photo: 20px;
+  --radius-input: 12px;
+  --radius-pill: 9999px;
+
+  /* 10. Refined Botanical Shadows */
+  --shadow-xs: 0 1px 3px rgba(14, 23, 18, 0.04);
+  --shadow-sm: 0 4px 14px rgba(14, 23, 18, 0.05);
+  --shadow-md: 0 10px 28px -6px rgba(14, 23, 18, 0.09);
+  --shadow-lg: 0 20px 44px -12px rgba(14, 23, 18, 0.16);
+  --shadow-editorial: 3px 6px 32px -10px rgba(14, 23, 18, 0.24);
+  --shadow-navbar: 0 4px 20px -4px rgba(14, 23, 18, 0.06);
+
+  /* 11. Z-Index Scale */
+  --z-sticky: 30;
+  --z-navbar: 50;
+  --z-dropdown: 60;
+  --z-drawer: 80;
+  --z-modal: 100;
+  --z-toast: 120;
+
+  /* 12. Motion & Containers */
+  --ease-fast: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-base: 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --container-max: 1240px;
+  --container-wide: 1360px;
+}
+
+/* Global Box Sizing & Focus States */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand-forest);
+  outline-offset: 2px;
+}
+
+/* Skip to Content Link */
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: var(--space-4);
+  z-index: 200;
+  padding: var(--space-3) var(--space-5);
+  background: var(--brand-forest);
+  color: var(--ink-inverse);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  box-shadow: var(--shadow-md);
+  transition: top var(--ease-fast);
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

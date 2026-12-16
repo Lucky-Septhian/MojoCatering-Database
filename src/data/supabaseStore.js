@@ -52,7 +52,7 @@ export async function getCurrentProfile() {
 
   const { data, error } = await supabase
     .from('users')
-    .select('user_id, user_name, email, phone, user_role, record_status')
+    .select('user_id, user_name, email, phone, user_role, record_status, created_at')
     .eq('auth_user_id', userResult.user.id)
     .maybeSingle();
   if (error) throw error;
@@ -1197,10 +1197,12 @@ export async function fetchCourierJobs() {
           customer_name: address?.recipient_name || user?.user_name || 'Customer',
           customer_email: user?.email || '',
           customer_phone: address?.phone || user?.phone || '',
-          address: `${address?.full_address || ''}, ${address?.city || ''} ${address?.postal_code || ''}`.trim(),
+          address: [address?.full_address, address?.city, address?.postal_code].filter(Boolean).join(', '),
           short_address: address?.full_address || '',
+          delivery_date: order.delivery_date || '',
+          delivery_time: order.delivery_time || '',
           eta_time: order.delivery_time || '',
-          window: `${order.delivery_time || ''} · ${order.delivery_date || ''}`,
+          window: [order.delivery_date, order.delivery_time].filter(Boolean).join(' · ') || 'Scheduled',
           priority: false,
           status: statusMap[delivery.delivery_status] || 'Pending',
           delivery_status: delivery.delivery_status,
@@ -1211,7 +1213,6 @@ export async function fetchCourierJobs() {
           notes: delivery.delivery_notes || order.order_notes || '',
           delivery_notes: delivery.delivery_notes || '',
           earning: Number(order.delivery_fee ?? 0),
-          rating: 5,
         };
       })
       .filter(Boolean);
@@ -1259,4 +1260,841 @@ export async function courierUpdateDeliveryWorkflow(job, { status, proofImage = 
 export async function updateCourierDelivery(job, opts) {
   const res = await courierUpdateDeliveryWorkflow(job, opts);
   return Boolean(res.ok);
+}
+
+export async function uploadDeliveryProof(file, orderCode) {
+  if (!supabase || !file) {
+    return { ok: false, path: null, error: 'Proof of delivery photo is required.' };
+  }
+
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  const allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
+  if (!allowedTypes.includes(file.type) || !allowedExts.includes(ext)) {
+    return { ok: false, path: null, error: 'Only JPG, PNG, or WebP images are allowed.' };
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    return { ok: false, path: null, error: 'Photo size exceeds the 5MB limit.' };
+  }
+
+  try {
+    const { data: userData, error: userErr } = await supabase.auth.getUser();
+    if (userErr || !userData?.user) {
+      throw new Error('Authentication required to upload delivery proof.');
+    }
+
+    const safeOrder = String(orderCode || 'delivery').replace(/[^a-zA-Z0-9_-]/g, '');
+    const objectPath = `${userData.user.id}/${safeOrder}-${Date.now()}.${ext}`;
+    const { error: uploadErr } = await supabase.storage
+      .from('delivery-proofs')
+      .upload(objectPath, file, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: file.type,
+      });
+    if (uploadErr) throw uploadErr;
+    return { ok: true, path: objectPath, error: null };
+  } catch (error) {
+    console.error('Upload delivery proof failed:', error);
+    return {
+      ok: false,
+      path: null,
+      error: error instanceof Error ? error.message : 'Failed to upload proof of delivery photo.',
+    };
+  }
+}
+
+export async function getDeliveryProofSignedUrl(proofPath) {
+  if (!supabase || !proofPath) {
+    return { ok: false, url: null, error: 'No proof photo attached.' };
+  }
+  try {
+    const { data, error } = await supabase.storage
+      .from('delivery-proofs')
+      .createSignedUrl(proofPath, 300);
+    if (error) throw error;
+    return { ok: true, url: data?.signedUrl || null, error: null };
+  } catch (error) {
+    return {
+      ok: false,
+      url: null,
+      error: error instanceof Error ? error.message : 'Unable to load proof photo.',
+    };
+  }
+}
+
+export async function createReservationAtomic({
+  menu_id,
+  occasion,
+  event_date,
+  event_time,
+  guest_count,
+  special_notes = '',
+  payment_method = 'QRIS',
+}) {
+  if (!supabase) {
+    return { ok: false, data: null, error: 'Database connection is unavailable.' };
+  }
+  const dbMethod = payment_method === 'BANK_TRANSFER' ? 'Bank Transfer' : 'QRIS';
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) {
+      return { ok: false, data: null, error: 'Please sign in before booking a reservation.' };
+    }
+    const { data, error } = await supabase.rpc('create_reservation_atomic', {
+      p_menu_id: Number(menu_id),
+      p_occasion: String(occasion || '').trim(),
+      p_event_date: event_date,
+      p_event_time: normalizeTimeForDb(event_time),
+      p_guest_count: Number(guest_count),
+      p_special_notes: String(special_notes || '').trim() || null,
+      p_payment_method: dbMethod,
+    });
+    if (error) throw error;
+
+    return {
+      ok: true,
+      error: null,
+      data: {
+        is_reservation: true,
+        db_reservation_id: data.reservation_id,
+        order_code: data.reservation_code,
+        order_status: data.reservation_status || 'Pending',
+        db_payment_id: data.payment_id,
+        transaction_id: data.transaction_id,
+        payment_method: payment_method === 'BANK_TRANSFER' ? 'BANK_TRANSFER' : 'QRIS',
+        db_payment_method: data.payment_method || dbMethod,
+        payment_status: data.payment_status || 'Pending',
+        expires_at: data.expires_at,
+        totals: {
+          totalItems: Number(guest_count),
+          subtotal: Number(data.subtotal),
+          deliveryFee: 0,
+          tax: Number(data.tax_amount),
+          discount: 0,
+          total: Number(data.total_amount),
+        },
+      },
+    };
+  } catch (error) {
+    console.error('Create reservation failed:', error);
+    return {
+      ok: false,
+      data: null,
+      error: error instanceof Error ? error.message : 'Unable to submit reservation.',
+    };
+  }
+}
+
+export async function fetchReservationByCode(reservationCode) {
+  if (!supabase || !reservationCode) return null;
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return null;
+
+    const { data: resRow, error } = await supabase
+      .from('reservation')
+      .select(
+        'reservation_id, reservation_code, user_id, menu_id, occasion, event_date, event_time, guest_count, subtotal, tax_amount, total_amount, special_notes, reservation_status, created_at'
+      )
+      .eq('reservation_code', reservationCode)
+      .eq('user_id', profile.user_id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!resRow) return null;
+
+    const [paymentsRes, menuRes] = await Promise.all([
+      supabase
+        .from('payment')
+        .select('payment_id, payment_method, payment_status, transaction_id, proof_image, expires_at, rejection_reason, payment_date')
+        .eq('reservation_id', resRow.reservation_id)
+        .order('payment_id', { ascending: false }),
+      resRow.menu_id
+        ? supabase.from('menu').select('menu_name').eq('menu_id', resRow.menu_id).maybeSingle()
+        : { data: null, error: null },
+    ]);
+    if (paymentsRes.error) throw paymentsRes.error;
+    if (menuRes.error) throw menuRes.error;
+
+    const payments = paymentsRes.data || [];
+    const payment = payments.find((p) => p.payment_status === 'Paid') || payments[0] || null;
+    const rawMethod = payment?.payment_method || 'QRIS';
+    const uiMethod = rawMethod === 'Bank Transfer' ? 'BANK_TRANSFER' : 'QRIS';
+
+    return {
+      is_reservation: true,
+      db_reservation_id: resRow.reservation_id,
+      order_code: resRow.reservation_code,
+      order_status: resRow.reservation_status,
+      package_name: menuRes.data?.menu_name || 'Catering Package',
+      event_date: resRow.event_date,
+      event_time: resRow.event_time,
+      guest_count: Number(resRow.guest_count),
+      occasion: resRow.occasion,
+      db_payment_id: payment?.payment_id || null,
+      payment_method: uiMethod,
+      db_payment_method: rawMethod,
+      payment_status: payment?.payment_status || 'Pending',
+      transaction_id: payment?.transaction_id || '',
+      proof_image: payment?.proof_image || null,
+      expires_at: payment?.expires_at || null,
+      rejection_reason: payment?.rejection_reason || null,
+      totals: {
+        totalItems: Number(resRow.guest_count),
+        subtotal: Number(resRow.subtotal),
+        deliveryFee: 0,
+        tax: Number(resRow.tax_amount),
+        discount: 0,
+        total: Number(resRow.total_amount),
+      },
+    };
+  } catch (error) {
+    reportSupabaseFallback('Reservation lookup', error);
+    return null;
+  }
+}
+
+export async function cancelReservation(reservationId) {
+  if (!supabase || !reservationId) {
+    return { ok: false, error: 'Reservation ID is unavailable.' };
+  }
+  try {
+    const { data, error } = await supabase.rpc('cancel_reservation_atomic', {
+      p_reservation_id: Number(reservationId),
+    });
+    if (error) throw error;
+    return { ok: true, error: null, ...data };
+  } catch (error) {
+    console.error('Cancel reservation failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to cancel reservation.',
+    };
+  }
+}
+
+export async function fetchCustomerReservations() {
+  if (!supabase) return [];
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return [];
+
+    const { data: rows, error } = await supabase
+      .from('reservation')
+      .select(
+        'reservation_id, reservation_code, menu_id, occasion, event_date, event_time, guest_count, total_amount, special_notes, reservation_status, created_at'
+      )
+      .eq('user_id', profile.user_id)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    if (!rows?.length) return [];
+
+    const resIds = rows.map((r) => r.reservation_id);
+    const menuIds = [...new Set(rows.map((r) => r.menu_id).filter(Boolean))];
+    const [menusRes, paymentsRes] = await Promise.all([
+      menuIds.length ? supabase.from('menu').select('menu_id, menu_name').in('menu_id', menuIds) : { data: [], error: null },
+      resIds.length
+        ? supabase
+            .from('payment')
+            .select('payment_id, reservation_id, payment_method, payment_status, proof_image, rejection_reason')
+            .in('reservation_id', resIds)
+            .order('payment_id', { ascending: false })
+        : { data: [], error: null },
+    ]);
+    if (menusRes.error) throw menusRes.error;
+    if (paymentsRes.error) throw paymentsRes.error;
+
+    const menuMap = new Map((menusRes.data || []).map((m) => [m.menu_id, m.menu_name]));
+    return rows.map((r) => {
+      const resPayments = (paymentsRes.data || []).filter((p) => p.reservation_id === r.reservation_id);
+      const payment = resPayments.find((p) => p.payment_status === 'Paid') || resPayments[0] || null;
+      return {
+        reservation_id: r.reservation_id,
+        reservation_code: r.reservation_code,
+        package_name: menuMap.get(r.menu_id) || 'Catering Package',
+        occasion: r.occasion,
+        event_date: r.event_date,
+        event_time: r.event_time,
+        guest_count: Number(r.guest_count),
+        total_amount: Number(r.total_amount),
+        special_notes: r.special_notes || '',
+        reservation_status: r.reservation_status,
+        payment_id: payment?.payment_id || null,
+        payment_method: payment?.payment_method || 'QRIS',
+        payment_status: payment?.payment_status || 'Pending',
+        proof_image: payment?.proof_image || null,
+        rejection_reason: payment?.rejection_reason || null,
+        created_at: r.created_at,
+      };
+    });
+  } catch (error) {
+    reportSupabaseFallback('Customer reservations fetch', error);
+    return [];
+  }
+}
+
+export async function fetchCustomerOrders() {
+  if (!supabase) return [];
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return [];
+
+    const { data: orders, error } = await supabase
+      .from('orders')
+      .select('order_id, order_number, order_date, delivery_date, delivery_time, total_amount, order_status')
+      .eq('user_id', profile.user_id)
+      .order('order_date', { ascending: false });
+    if (error) throw error;
+    if (!orders?.length) return [];
+
+    const orderIds = orders.map((o) => o.order_id);
+    const [itemsRes, paymentsRes, reviewsRes] = await Promise.all([
+      supabase.from('order_item').select('order_id, menu_id, quantity, price, notes').in('order_id', orderIds),
+      supabase
+        .from('payment')
+        .select('payment_id, order_id, payment_method, payment_status, rejection_reason')
+        .in('order_id', orderIds)
+        .order('payment_id', { ascending: false }),
+      supabase.from('review').select('order_id, rating, review_comment, created_at').in('order_id', orderIds),
+    ]);
+    if (itemsRes.error) throw itemsRes.error;
+    if (paymentsRes.error) throw paymentsRes.error;
+    if (reviewsRes.error) throw reviewsRes.error;
+
+    const menuIds = [...new Set((itemsRes.data || []).map((i) => i.menu_id).filter(Boolean))];
+    const { data: menuRows, error: menuErr } = menuIds.length
+      ? await supabase.from('menu').select('menu_id, menu_name').in('menu_id', menuIds)
+      : { data: [], error: null };
+    if (menuErr) throw menuErr;
+
+    const menuMap = new Map((menuRows || []).map((m) => [m.menu_id, m.menu_name]));
+    const reviewMap = new Map((reviewsRes.data || []).map((rv) => [rv.order_id, rv]));
+
+    return orders.map((order) => {
+      const items = (itemsRes.data || [])
+        .filter((i) => i.order_id === order.order_id)
+        .map((i) => ({
+          menu_id: Number(i.menu_id),
+          name: menuMap.get(i.menu_id) || 'Menu Item',
+          quantity: Number(i.quantity),
+          unit_price: Number(i.price),
+          note: i.notes || '',
+        }));
+      const orderPayments = (paymentsRes.data || []).filter((p) => p.order_id === order.order_id);
+      const payment = orderPayments.find((p) => p.payment_status === 'Paid') || orderPayments[0] || null;
+      const review = reviewMap.get(order.order_id) || null;
+      return {
+        db_order_id: order.order_id,
+        order_code: order.order_number,
+        order_date: order.order_date,
+        delivery_date: order.delivery_date,
+        delivery_time: order.delivery_time,
+        order_status: order.order_status,
+        total_amount: Number(order.total_amount),
+        payment_id: payment?.payment_id || null,
+        payment_method: payment?.payment_method || '',
+        payment_status: payment?.payment_status || 'Pending',
+        rejection_reason: payment?.rejection_reason || null,
+        items,
+        items_summary: items.map((i) => `${i.name} (${i.quantity})`).join(', ') || 'Catering Order',
+        review: review
+          ? {
+              rating: Number(review.rating),
+              review_comment: review.review_comment || '',
+              created_at: review.created_at,
+            }
+          : null,
+      };
+    });
+  } catch (error) {
+    reportSupabaseFallback('Customer orders fetch', error);
+    return [];
+  }
+}
+
+export async function updateUserProfile({ user_name, phone }) {
+  if (!supabase) {
+    return { ok: false, error: 'Database connection is unavailable.', profile: null };
+  }
+  const cleanName = String(user_name || '').trim();
+  const cleanPhone = String(phone || '').trim();
+  if (cleanName.length < 2) {
+    return { ok: false, error: 'Full name must be at least 2 characters.', profile: null };
+  }
+  if (cleanPhone) {
+    const digits = cleanPhone.replace(/\D/g, '').length;
+    if (digits < 9 || digits > 15) {
+      return { ok: false, error: 'Phone number must be between 9 and 15 digits.', profile: null };
+    }
+  }
+
+  try {
+    const current = await getCurrentProfile();
+    if (!current) {
+      return { ok: false, error: 'Please log in to update your profile.', profile: null };
+    }
+    const { data, error } = await supabase
+      .from('users')
+      .update({
+        user_name: cleanName,
+        phone: cleanPhone || null,
+      })
+      .eq('user_id', current.user_id)
+      .select('user_id, user_name, email, phone, user_role, record_status, created_at')
+      .single();
+    if (error) throw error;
+    return { ok: true, error: null, profile: data };
+  } catch (error) {
+    console.error('Update user profile failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to update profile.',
+      profile: null,
+    };
+  }
+}
+
+export async function createUserAddress({
+  address_label,
+  recipient_name,
+  phone,
+  full_address,
+  district = '',
+  city,
+  postal_code,
+  is_default = false,
+}) {
+  if (!supabase) {
+    return { ok: false, error: 'Database connection is unavailable.', address: null };
+  }
+  const cleanLabel = String(address_label || '').trim() || 'Home';
+  const cleanRecipient = String(recipient_name || '').trim();
+  const cleanPhone = String(phone || '').trim();
+  const cleanStreet = String(full_address || '').trim();
+  const cleanDistrict = String(district || '').trim();
+  const cleanCity = String(city || '').trim();
+  const cleanPostal = String(postal_code || '').trim();
+
+  if (cleanRecipient.length < 2) {
+    return { ok: false, error: 'Please enter a valid recipient name.', address: null };
+  }
+  const digits = cleanPhone.replace(/\D/g, '').length;
+  if (digits < 9 || digits > 15) {
+    return { ok: false, error: 'Please enter a valid phone / WhatsApp number (9–15 digits).', address: null };
+  }
+  if (cleanStreet.length < 6) {
+    return { ok: false, error: 'Please enter a complete street address.', address: null };
+  }
+  if (!cleanCity.toLowerCase().includes('malang')) {
+    return { ok: false, error: 'Delivery service is currently available for Kota Malang only.', address: null };
+  }
+  if (!/^\d{5}$/.test(cleanPostal)) {
+    return { ok: false, error: 'Please enter a valid 5-digit postal code (e.g. 65112).', address: null };
+  }
+
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) {
+      return { ok: false, error: 'Please log in to manage addresses.', address: null };
+    }
+    const existing = await fetchUserAddresses();
+    const shouldBeDefault = Boolean(is_default) || existing.length === 0;
+    if (shouldBeDefault && existing.length > 0) {
+      const { error: resetErr } = await supabase
+        .from('address')
+        .update({ is_default: false })
+        .eq('user_id', profile.user_id)
+        .eq('record_status', 'Active');
+      if (resetErr) throw resetErr;
+    }
+
+    const { data, error } = await supabase
+      .from('address')
+      .insert({
+        user_id: profile.user_id,
+        address_label: cleanLabel,
+        recipient_name: cleanRecipient,
+        phone: cleanPhone,
+        full_address: cleanStreet,
+        district: cleanDistrict || null,
+        city: cleanCity,
+        postal_code: cleanPostal,
+        is_default: shouldBeDefault,
+        record_status: 'Active',
+      })
+      .select('address_id, address_label, recipient_name, phone, full_address, city, district, postal_code, is_default')
+      .single();
+    if (error) throw error;
+    return { ok: true, error: null, address: data };
+  } catch (error) {
+    console.error('Create user address failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to save address.',
+      address: null,
+    };
+  }
+}
+
+export async function setDefaultUserAddress(addressId) {
+  if (!supabase || !addressId) {
+    return { ok: false, error: 'Address ID is unavailable.' };
+  }
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return { ok: false, error: 'Please log in first.' };
+
+    const { error: unsetErr } = await supabase
+      .from('address')
+      .update({ is_default: false })
+      .eq('user_id', profile.user_id)
+      .eq('record_status', 'Active');
+    if (unsetErr) throw unsetErr;
+
+    const { error: setErr } = await supabase
+      .from('address')
+      .update({ is_default: true })
+      .eq('user_id', profile.user_id)
+      .eq('address_id', Number(addressId))
+      .eq('record_status', 'Active');
+    if (setErr) throw setErr;
+    return { ok: true, error: null };
+  } catch (error) {
+    console.error('Set default address failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to update default address.',
+    };
+  }
+}
+
+export async function deleteUserAddress(addressId) {
+  if (!supabase || !addressId) {
+    return { ok: false, error: 'Address ID is unavailable.' };
+  }
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) return { ok: false, error: 'Please log in first.' };
+
+    const { error } = await supabase
+      .from('address')
+      .update({ record_status: 'Inactive', is_default: false })
+      .eq('user_id', profile.user_id)
+      .eq('address_id', Number(addressId));
+    if (error) throw error;
+
+    const remaining = await fetchUserAddresses();
+    if (remaining.length > 0 && !remaining.some((a) => a.is_default)) {
+      await setDefaultUserAddress(remaining[0].address_id);
+    }
+    return { ok: true, error: null };
+  } catch (error) {
+    console.error('Delete user address failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to delete address.',
+    };
+  }
+}
+
+export async function submitOrderReview(orderId, rating, comment) {
+  if (!supabase || !orderId) {
+    return { ok: false, error: 'Order ID is unavailable.', review: null };
+  }
+  const numericRating = Math.floor(Number(rating));
+  const cleanComment = String(comment || '').trim();
+  if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+    return { ok: false, error: 'Please select a star rating from 1 to 5.', review: null };
+  }
+  if (cleanComment.length < 5) {
+    return { ok: false, error: 'Please write a review of at least 5 characters.', review: null };
+  }
+
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile) {
+      return { ok: false, error: 'Please log in to submit a review.', review: null };
+    }
+    const { data, error } = await supabase
+      .from('review')
+      .insert({
+        order_id: Number(orderId),
+        rating: numericRating,
+        review_comment: cleanComment,
+      })
+      .select('review_id, order_id, rating, review_comment, created_at')
+      .single();
+    if (error) throw error;
+    return { ok: true, error: null, review: data };
+  } catch (error) {
+    console.error('Submit review failed:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to submit review.',
+      review: null,
+    };
+  }
+}
+
+export async function fetchAdminReservations() {
+  if (!supabase) return null;
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') return null;
+
+    const { data: rows, error } = await supabase
+      .from('reservation')
+      .select(
+        'reservation_id, reservation_code, user_id, menu_id, occasion, event_date, event_time, guest_count, total_amount, special_notes, reservation_status, created_at'
+      )
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    if (!rows?.length) return [];
+
+    const resIds = rows.map((r) => r.reservation_id);
+    const userIds = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];
+    const menuIds = [...new Set(rows.map((r) => r.menu_id).filter(Boolean))];
+
+    const [usersRes, menusRes, paymentsRes] = await Promise.all([
+      userIds.length
+        ? supabase.from('users').select('user_id, user_name, phone').in('user_id', userIds)
+        : { data: [], error: null },
+      menuIds.length
+        ? supabase.from('menu').select('menu_id, menu_name').in('menu_id', menuIds)
+        : { data: [], error: null },
+      resIds.length
+        ? supabase
+            .from('payment')
+            .select('payment_id, reservation_id, payment_method, payment_status, proof_image, rejection_reason')
+            .in('reservation_id', resIds)
+            .order('payment_id', { ascending: false })
+        : { data: [], error: null },
+    ]);
+    for (const res of [usersRes, menusRes, paymentsRes]) {
+      if (res.error) throw res.error;
+    }
+
+    const userMap = new Map((usersRes.data || []).map((u) => [u.user_id, u]));
+    const menuMap = new Map((menusRes.data || []).map((m) => [m.menu_id, m.menu_name]));
+
+    return rows.map((r) => {
+      const user = userMap.get(r.user_id);
+      const resPayments = (paymentsRes.data || []).filter((p) => p.reservation_id === r.reservation_id);
+      const payment = resPayments.find((p) => p.payment_status === 'Paid') || resPayments[0] || null;
+      return {
+        reservation_id: r.reservation_id,
+        reservation_code: r.reservation_code,
+        customer_name: user?.user_name || 'Customer',
+        customer_phone: user?.phone || '',
+        package_name: menuMap.get(r.menu_id) || 'Catering Package',
+        occasion: r.occasion,
+        event_date: r.event_date,
+        event_time: r.event_time,
+        guest_count: Number(r.guest_count),
+        total_amount: Number(r.total_amount),
+        special_notes: r.special_notes || '',
+        reservation_status: r.reservation_status,
+        payment_id: payment?.payment_id || null,
+        payment_method: payment?.payment_method || 'QRIS',
+        payment_status: payment?.payment_status || 'Pending',
+        proof_image: payment?.proof_image || null,
+        rejection_reason: payment?.rejection_reason || null,
+        created_at: r.created_at,
+      };
+    });
+  } catch (error) {
+    reportSupabaseFallback('Admin reservation load', error);
+    return null;
+  }
+}
+
+export async function updateAdminReservation(reservation, field, value, reason = null) {
+  if (!supabase || !reservation?.reservation_id) {
+    return { ok: false, error: 'Reservation record ID is unavailable.' };
+  }
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') {
+      return { ok: false, error: 'Administrator privileges are required.' };
+    }
+
+    if (field === 'payment_status') {
+      if (value === 'Refunded') {
+        const { error: cancelErr } = await supabase.rpc('cancel_reservation_atomic', {
+          p_reservation_id: Number(reservation.reservation_id),
+        });
+        if (cancelErr) throw cancelErr;
+        return {
+          ok: true,
+          error: null,
+          reservation_status: 'Cancelled',
+          payment_status: 'Refunded',
+        };
+      }
+
+      if (!reservation.payment_id) {
+        return { ok: false, error: 'No payment record found for this reservation.' };
+      }
+
+      if (!['Pending', 'Paid', 'Rejected'].includes(value)) {
+        return { ok: false, error: `Unsupported payment status transition: ${value}` };
+      }
+
+      if (reservation.reservation_status === 'Cancelled' && value === 'Paid') {
+        return { ok: false, error: 'Cannot mark a cancelled reservation as Paid.' };
+      }
+
+      if (
+        (reservation.payment_status === 'Pending' && !['Paid', 'Rejected', 'Pending'].includes(value)) ||
+        (reservation.payment_status === 'Rejected' && !['Paid', 'Rejected'].includes(value)) ||
+        (reservation.payment_status === 'Paid' && value !== 'Paid')
+      ) {
+        return {
+          ok: false,
+          error: `Invalid payment transition from ${reservation.payment_status} to ${value}.`,
+        };
+      }
+
+      const nextReason =
+        value === 'Rejected'
+          ? String(reason || '').trim() || 'Payment proof rejected by admin.'
+          : null;
+
+      const { error: payErr } = await supabase
+        .from('payment')
+        .update({
+          payment_status: value,
+          rejection_reason: nextReason,
+        })
+        .eq('payment_id', Number(reservation.payment_id));
+      if (payErr) throw payErr;
+
+      const { data: refreshed, error: refErr } = await supabase
+        .from('reservation')
+        .select('reservation_status')
+        .eq('reservation_id', Number(reservation.reservation_id))
+        .single();
+      if (refErr) throw refErr;
+
+      return {
+        ok: true,
+        error: null,
+        reservation_status: refreshed?.reservation_status || reservation.reservation_status,
+        payment_status: value,
+      };
+    }
+
+    if (field === 'reservation_status') {
+      if (value === 'Cancelled') {
+        const { error: cancelErr } = await supabase.rpc('cancel_reservation_atomic', {
+          p_reservation_id: Number(reservation.reservation_id),
+        });
+        if (cancelErr) throw cancelErr;
+        return {
+          ok: true,
+          error: null,
+          reservation_status: 'Cancelled',
+          payment_status: reservation.payment_status === 'Paid' ? 'Refunded' : 'Rejected',
+        };
+      }
+
+      if (['Completed', 'Cancelled'].includes(reservation.reservation_status)) {
+        return {
+          ok: false,
+          error: `Reservations in status "${reservation.reservation_status}" cannot be modified.`,
+        };
+      }
+
+      if ((value === 'Confirmed' || value === 'Completed') && reservation.payment_status !== 'Paid') {
+        return {
+          ok: false,
+          error: 'Reservation payment must be verified Paid before confirming or completing.',
+        };
+      }
+
+      const { error: updErr } = await supabase
+        .from('reservation')
+        .update({ reservation_status: String(value) })
+        .eq('reservation_id', Number(reservation.reservation_id));
+      if (updErr) throw updErr;
+
+      return {
+        ok: true,
+        error: null,
+        reservation_status: String(value),
+        payment_status: reservation.payment_status,
+      };
+    }
+
+    return { ok: false, error: `Unsupported reservation field: ${field}` };
+  } catch (error) {
+    reportSupabaseFallback('Admin reservation update', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to update reservation.',
+    };
+  }
+}
+
+export async function fetchAdminUsers() {
+  if (!supabase) return null;
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') return null;
+
+    const { data, error } = await supabase
+      .from('users')
+      .select('user_id, user_name, email, phone, user_role, record_status, created_at')
+      .order('user_id', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    reportSupabaseFallback('Admin users load', error);
+    return null;
+  }
+}
+
+export async function updateAdminUserAccess(userId, userRole, recordStatus) {
+  if (!supabase || !userId) {
+    return { ok: false, error: 'User ID is unavailable.' };
+  }
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') {
+      return { ok: false, error: 'Administrator privileges are required.' };
+    }
+    const { error } = await supabase.rpc('admin_update_user_access', {
+      p_user_id: Number(userId),
+      p_user_role: String(userRole),
+      p_record_status: String(recordStatus),
+    });
+    if (error) throw error;
+    return { ok: true, error: null };
+  } catch (error) {
+    reportSupabaseFallback('Admin user access update', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Unable to update user access.',
+    };
+  }
+}
+
+export async function fetchAdminCoupons() {
+  if (!supabase) return null;
+  try {
+    const profile = await getCurrentProfile();
+    if (!profile || profile.user_role !== 'Admin') return null;
+
+    const { data, error } = await supabase
+      .from('coupon')
+      .select(
+        'coupon_id, coupon_code, coupon_name, discount_type, discount_value, minimum_purchase, max_discount_amount, usage_limit, start_date, end_date, record_status'
+      )
+      .order('coupon_id', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  } catch (error) {
+    reportSupabaseFallback('Admin coupons load', error);
+    return null;
+  }
 }

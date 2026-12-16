@@ -1,163 +1,158 @@
-import { initNavbar, syncCartBadge } from './navbar.js';
 import { loadCart, saveCart } from './data/cartStore.js';
+import { fetchMenuCatalog } from './data/menuApi.js';
 import { saveCartToSupabase } from './data/supabaseStore.js';
 import { getVerifiedSessionProfile } from './lib/authGuard.js';
+import { escapeHtml, safeImageUrl } from './lib/sanitize.js';
+import { initNavbar, syncCartBadge } from './navbar.js';
 
-const track = document.getElementById('carouselTrack');
-const pageWrapper = document.getElementById('pageWrapper');
-const prevBtn = document.getElementById('prevSlideBtn');
-const nextBtn = document.getElementById('nextSlideBtn');
-const dots = Array.from(document.querySelectorAll('.carousel-dot'));
-const gotoButtons = Array.from(document.querySelectorAll('[data-goto-slide]'));
-const addCartButtons = Array.from(document.querySelectorAll('.btn-add-cart'));
+const featuredGrid = document.getElementById('featuredMenuGrid');
 const toastEl = document.getElementById('actionToast');
 
-const TOTAL_SLIDES = 4;
-const AUTOPLAY_INTERVAL_MS = 5000;
-let currentSlide = 0;
 let toastTimer = null;
-let autoplayTimer = null;
-let isCarouselPaused = false;
 
 function showToast(message) {
   if (!toastEl) return;
   toastEl.textContent = message;
-  toastEl.classList.add('toast--visible');
+  toastEl.classList.add('toast--visible', 'mk-toast--visible');
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => {
-    toastEl.classList.remove('toast--visible');
+    toastEl.classList.remove('toast--visible', 'mk-toast--visible');
   }, 2600);
 }
 
 initNavbar({ onToast: showToast });
 
-/* ==========================================================================
-   4-Slide Homepage Carousel (with Autoplay)
-   ========================================================================== */
-function stopAutoplay() {
-  if (autoplayTimer) {
-    window.clearInterval(autoplayTimer);
-    autoplayTimer = null;
-  }
-}
-
-function startAutoplay() {
-  stopAutoplay();
-  if (isCarouselPaused || document.hidden) return;
-  autoplayTimer = window.setInterval(() => {
-    goToSlide(currentSlide + 1);
-  }, AUTOPLAY_INTERVAL_MS);
-}
-
-function goToSlide(index, { resetTimer = false } = {}) {
-  currentSlide = ((index % TOTAL_SLIDES) + TOTAL_SLIDES) % TOTAL_SLIDES;
-
-  if (track) {
-    track.style.transform = `translateX(-${currentSlide * 100}%)`;
+async function handleAddToCartButton(btn) {
+  const profile = await getVerifiedSessionProfile();
+  if (!profile) {
+    showToast('Please log in to add items to your cart.');
+    window.setTimeout(() => {
+      window.location.href = `/customer/login.html?error=auth_required&returnTo=${encodeURIComponent(window.location.pathname)}`;
+    }, 650);
+    return;
   }
 
-  // Homepage 3 uses a pure white (#FFFFFF) canvas; others use #F9FAFB
-  pageWrapper?.classList.toggle('page-wrapper--white', currentSlide === 2);
+  const menuId = Number(btn.getAttribute('data-menu-id'));
+  const categoryId = Number(btn.getAttribute('data-category-id')) || 4;
+  const minOrder = Math.max(1, Number(btn.getAttribute('data-min-order')) || 1);
+  const stock = Number(btn.getAttribute('data-stock')) || 30;
+  const item = btn.getAttribute('data-item') || 'Menu item';
+  const price = Number(btn.getAttribute('data-price'));
+  const imageUrl = btn.getAttribute('data-image') || '';
 
-  dots.forEach((dot, i) => {
-    const isActive = i === currentSlide;
-    dot.classList.toggle('carousel-dot--active', isActive);
-    dot.setAttribute('aria-selected', String(isActive));
-  });
-
-  if (resetTimer) {
-    startAutoplay();
+  if (!menuId || !Number.isFinite(price) || price <= 0 || stock <= 0) {
+    showToast('This item cannot be added directly right now.');
+    return;
   }
-}
 
-prevBtn?.addEventListener('click', () => goToSlide(currentSlide - 1, { resetTimer: true }));
-nextBtn?.addEventListener('click', () => goToSlide(currentSlide + 1, { resetTimer: true }));
-
-gotoButtons.forEach((el) => {
-  el.addEventListener('click', (event) => {
-    const target = Number(el.getAttribute('data-goto-slide'));
-    if (!Number.isNaN(target)) {
-      event.preventDefault();
-      goToSlide(target, { resetTimer: true });
+  const cart = loadCart({ seedIfEmpty: false });
+  const existing = cart.find((entry) => entry.menu_id === menuId);
+  if (existing) {
+    if (existing.stock && existing.qty >= existing.stock) {
+      showToast(`Maximum daily capacity (${existing.stock}) reached for "${item}".`);
+      return;
     }
-  });
-});
-
-window.addEventListener('keydown', (event) => {
-  if (event.key === 'ArrowRight') {
-    goToSlide(currentSlide + 1, { resetTimer: true });
-  } else if (event.key === 'ArrowLeft') {
-    goToSlide(currentSlide - 1, { resetTimer: true });
-  }
-});
-
-const heroEl = document.getElementById('home');
-heroEl?.addEventListener('mouseenter', () => {
-  isCarouselPaused = true;
-  stopAutoplay();
-});
-heroEl?.addEventListener('mouseleave', () => {
-  isCarouselPaused = false;
-  startAutoplay();
-});
-
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    stopAutoplay();
+    existing.qty += 1;
   } else {
-    startAutoplay();
+    cart.push({
+      menu_id: menuId,
+      category_id: categoryId,
+      name: item,
+      description: '',
+      price,
+      image_url: imageUrl || undefined,
+      qty: minOrder,
+      note: '',
+      stock,
+      minimum_order: minOrder,
+    });
   }
+  saveCart(cart);
+  void saveCartToSupabase(cart);
+  syncCartBadge();
+  const total = cart.reduce((sum, entry) => sum + entry.qty, 0);
+  showToast(`Added "${item}" to cart (${total} item${total > 1 ? 's' : ''})`);
+}
+
+document.addEventListener('click', (event) => {
+  const btn = event.target.closest('.btn-add-cart');
+  if (!btn) return;
+  void handleAddToCartButton(btn);
 });
 
-addCartButtons.forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const profile = await getVerifiedSessionProfile();
-    if (!profile) {
-      showToast('Please log in to add items to your cart.');
-      window.setTimeout(() => {
-        window.location.href = '/customer/login.html?error=auth_required';
-      }, 650);
-      return;
+async function hydrateFeaturedDishes() {
+  if (!featuredGrid) return;
+  try {
+    const { menus } = await fetchMenuCatalog();
+    if (!Array.isArray(menus) || menus.length === 0) return;
+
+    const preferredIds = [14, 15, 16, 6, 7];
+    const availablePriced = menus.filter((m) => m.price !== null && m.price > 0 && m.stock > 0);
+    if (availablePriced.length === 0) return;
+
+    const picked = [];
+    for (const id of preferredIds) {
+      const match = availablePriced.find((m) => m.menu_id === id);
+      if (match && picked.length < 3) picked.push(match);
+    }
+    for (const item of availablePriced) {
+      if (picked.length >= 3) break;
+      if (!picked.some((p) => p.menu_id === item.menu_id)) picked.push(item);
     }
 
-    const menuId = Number(btn.getAttribute('data-menu-id'));
-    const categoryId = Number(btn.getAttribute('data-category-id')) || 4;
-    const minOrder = Math.max(1, Number(btn.getAttribute('data-min-order')) || 1);
-    const stock = Number(btn.getAttribute('data-stock')) || 30;
-    const item = btn.getAttribute('data-item') || 'Menu item';
-    const price = Number(btn.getAttribute('data-price'));
-    if (!menuId || !Number.isFinite(price) || price <= 0) {
-      showToast('This item cannot be added directly right now.');
-      return;
-    }
+    featuredGrid.innerHTML = picked
+      .map((item) => {
+        const badgeText =
+          item.category_id === 4 ? 'PRE-ORDER H-2' : item.category_name.toUpperCase();
+        const minLine =
+          item.minimum_order > 1
+            ? `<p class="lp-dish-card__min">Min. order: ${escapeHtml(item.minimum_order)} portions</p>`
+            : '';
+        const catHref = `/customer/menu.html?category=${encodeURIComponent(item.category_slug)}`;
+        const safeImg = safeImageUrl(item.image_url);
 
-    const cart = loadCart({ seedIfEmpty: false });
-    const existing = cart.find((entry) => entry.menu_id === menuId);
-    if (existing) {
-      if (existing.stock && existing.qty >= existing.stock) {
-        showToast(`Maximum daily capacity (${existing.stock}) reached for "${item}".`);
-        return;
-      }
-      existing.qty += 1;
-    } else {
-      cart.push({
-        menu_id: menuId,
-        category_id: categoryId,
-        name: item,
-        description: '',
-        price,
-        qty: minOrder,
-        note: '',
-        stock,
-        minimum_order: minOrder,
-      });
-    }
-    saveCart(cart);
-    void saveCartToSupabase(cart);
-    syncCartBadge();
-    const total = cart.reduce((sum, entry) => sum + entry.qty, 0);
-    showToast(`Added "${item}" to cart (${total} item${total > 1 ? 's' : ''})`);
-  });
-});
+        return `
+          <article class="lp-dish-card">
+            <a href="${escapeHtml(catHref)}" class="lp-dish-card__media">
+              <span class="lp-photo-badge lp-photo-badge--sm">${escapeHtml(badgeText)}</span>
+              <img
+                src="${escapeHtml(safeImg)}"
+                alt="${escapeHtml(item.name)}"
+                class="lp-dish-card__img"
+                loading="lazy"
+              />
+            </a>
+            <div class="lp-dish-card__body">
+              <div class="lp-dish-card__head">
+                <h3 class="lp-dish-card__title">${escapeHtml(item.name)}</h3>
+                <span class="lp-dish-card__price">${escapeHtml(item.price_label)}</span>
+              </div>
+              <p class="lp-dish-card__desc">${escapeHtml(item.description)}</p>
+              ${minLine}
+              <div class="lp-dish-card__actions">
+                <button
+                  type="button"
+                  class="mk-btn mk-btn--turmeric mk-btn--sm btn-add-cart"
+                  data-menu-id="${escapeHtml(item.menu_id)}"
+                  data-category-id="${escapeHtml(item.category_id)}"
+                  data-min-order="${escapeHtml(item.minimum_order)}"
+                  data-stock="${escapeHtml(item.stock)}"
+                  data-item="${escapeHtml(item.name)}"
+                  data-price="${escapeHtml(item.price)}"
+                  data-image="${escapeHtml(safeImg)}"
+                >
+                  Add to Cart
+                </button>
+                <a href="${escapeHtml(catHref)}" class="mk-ghost-link">Details &rarr;</a>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  } catch {
+    // Keep server-rendered fallback cards if catalog fetch is temporarily unreachable
+  }
+}
 
-goToSlide(0, { resetTimer: true });
+void hydrateFeaturedDishes();

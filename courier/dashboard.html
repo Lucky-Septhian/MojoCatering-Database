@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/courier.css" />
@@ -19,18 +19,27 @@
         <nav class="courier-navbar" aria-label="Courier header">
           <div class="courier-navbar__left">
             <a href="/courier/dashboard.html" class="courier-brand">Mojo Kitchen</a>
+            <span class="courier-portal-tag">Courier Portal</span>
           </div>
 
           <div class="courier-user-wrap">
-            <button type="button" class="courier-user-btn" id="courierUserBtn">
-              <span class="courier-user-name" id="courierUserName">Raka Wijaya</span>
-              <img src="/images/icon-account.svg" alt="Courier profile" width="48" height="48" class="courier-user-avatar" />
+            <button
+              type="button"
+              class="courier-user-btn"
+              id="courierUserBtn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="courierDropdown"
+            >
+              <span class="courier-user-name" id="courierUserName">Courier</span>
+              <span class="courier-user-avatar-badge" id="courierAvatar" aria-hidden="true">C</span>
             </button>
 
-            <div class="courier-dropdown" id="courierDropdown" hidden>
+            <div class="courier-dropdown" id="courierDropdown" role="menu" hidden>
               <span class="courier-dropdown__role">Role: Courier</span>
-              <a href="/customer/index.html" class="courier-dropdown__link">Customer Homepage</a>
-              <button type="button" class="courier-dropdown__logout" id="courierLogoutBtn">Logout</button>
+              <a href="/customer/profile.html" class="courier-dropdown__link" role="menuitem">My Profile</a>
+              <a href="/customer/index.html" class="courier-dropdown__link" role="menuitem">Customer Homepage</a>
+              <button type="button" class="courier-dropdown__logout" id="courierLogoutBtn" role="menuitem">Logout</button>
             </div>
           </div>
         </nav>
@@ -40,16 +49,23 @@
       <main class="courier-stage">
         <aside class="courier-sidebar" aria-label="Courier navigation">
           <nav class="courier-nav">
-            <a href="/courier/dashboard.html" class="courier-nav__item courier-nav__item--active">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" stroke="currentColor" stroke-width="1.8"/></svg>
+            <a href="/courier/dashboard.html" class="courier-nav__item courier-nav__item--active" aria-current="page">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" stroke="currentColor" stroke-width="1.8" />
+              </svg>
               <span>Dashboard</span>
             </a>
             <a href="/courier/jobs.html" class="courier-nav__item">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" stroke="currentColor" stroke-width="1.6"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" stroke="currentColor" stroke-width="1.6" />
+              </svg>
               <span>Delivery Jobs</span>
             </a>
             <a href="/courier/completed.html" class="courier-nav__item">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 12.5L11 15L15.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+                <path d="M8.5 12.5L11 15L15.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
               <span>Order Completed</span>
             </a>
           </nav>
@@ -57,107 +73,67 @@
 
         <div class="courier-main">
           <header class="dash-greeting">
-            <h1 id="dashGreetingName">Welcome back, Raka Wijaya!</h1>
-            <p>Here&rsquo;s your delivery overview for today</p>
+            <h1 id="dashGreetingName">Welcome back, Courier!</h1>
+            <p>Here&rsquo;s your live delivery schedule and payout overview</p>
           </header>
 
-          <!-- Top Grid: Current Delivery + 5 Stats & Progress -->
+          <!-- Top Grid: Current Delivery + 4 Real Stats & Progress -->
           <div class="dash-top-grid">
-            <!-- Current Delivery Card -->
-            <section class="current-delivery-card" aria-label="Current delivery">
-              <div class="current-delivery__top">
-                <span class="current-delivery__eyebrow">&#8644; CURRENT DELIVERY</span>
-                <span class="priority-pill">PRIORITY</span>
-              </div>
-
-              <div class="current-delivery__body">
-                <div class="current-delivery__left">
-                  <span class="current-delivery__pin" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3L4 20l8-4 8 4L12 3z" stroke="#EF4444" stroke-width="1.8" stroke-linejoin="round"/></svg>
-                  </span>
-                  <div>
-                    <h2 class="current-delivery__name">Budi Santoso</h2>
-                    <p class="current-delivery__addr">
-                      Jl. Melati No. 10, Blok A, Lowokwaru,
-                      Kota Malang, Jawa Timur 65112
-                    </p>
-                  </div>
-                </div>
-
-                <div class="current-delivery__eta">
-                  <div class="current-delivery__time">09.00</div>
-                  <span class="current-delivery__eta-label">Estimated Time</span>
-                  <span class="status-badge status-badge--pending">Pending</span>
-                </div>
-              </div>
-
-              <div class="current-delivery__actions">
-                <button type="button" class="btn-courier-green" id="startCurrentBtn">
-                  <span>Start Delivery</span>
-                </button>
-                <button type="button" class="btn-courier-outline" id="callCurrentBtn">
-                  <span>Call Customer</span>
-                </button>
+            <section class="current-delivery-card" id="currentDeliverySection" aria-label="Current delivery">
+              <div class="courier-loading-state">
+                <span class="courier-spinner" aria-hidden="true"></span>
+                <span>Loading your assigned delivery...</span>
               </div>
             </section>
 
-            <!-- Right: 5 Stat Cards + Today's Progress -->
             <div class="dash-stats-stack">
               <div class="stat-cards-row">
                 <div class="stat-mini-card">
-                  <span class="stat-mini-card__icon" style="background:#fff7ed;color:#f59e0b;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" stroke="currentColor" stroke-width="1.8"/></svg>
+                  <span class="stat-mini-card__icon stat-mini-card__icon--amber" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" stroke="currentColor" stroke-width="1.8" /></svg>
                   </span>
-                  <span class="stat-mini-card__val" id="statTodayJobs">5</span>
+                  <span class="stat-mini-card__val" id="statAssignedToday">-</span>
                   <span class="stat-mini-card__label">Today&rsquo;s Jobs</span>
                 </div>
 
                 <div class="stat-mini-card">
-                  <span class="stat-mini-card__icon" style="background:#fef2f2;color:#ef4444;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l2.5 1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <span class="stat-mini-card__icon stat-mini-card__icon--crimson" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" /><path d="M12 8v4l2.5 1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
                   </span>
-                  <span class="stat-mini-card__val" id="statInProgress">1</span>
+                  <span class="stat-mini-card__val" id="statInProgress">-</span>
                   <span class="stat-mini-card__label">In Progress</span>
                 </div>
 
                 <div class="stat-mini-card">
-                  <span class="stat-mini-card__icon" style="background:#dcfce7;color:#16a34a;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <span class="stat-mini-card__icon stat-mini-card__icon--emerald" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" /><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
                   </span>
-                  <span class="stat-mini-card__val" id="statCompleted">4</span>
+                  <span class="stat-mini-card__val" id="statCompleted">-</span>
                   <span class="stat-mini-card__label">Completed</span>
                 </div>
 
                 <div class="stat-mini-card">
-                  <span class="stat-mini-card__icon" style="background:#eff6ff;color:#2563eb;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 16l5-5 4 4 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span class="stat-mini-card__icon stat-mini-card__icon--blue" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 16l5-5 4 4 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
                   </span>
-                  <span class="stat-mini-card__val" id="statTotalDel">5</span>
-                  <span class="stat-mini-card__label">Total Deliveries</span>
-                </div>
-
-                <div class="stat-mini-card">
-                  <span class="stat-mini-card__icon" style="background:#fefce8;color:#eab308;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.3 7.2 18.9l.9-5.4L4.2 9.7l5.4-.8L12 4z" stroke="currentColor" stroke-width="1.8"/></svg>
-                  </span>
-                  <span class="stat-mini-card__val">4.8</span>
-                  <span class="stat-mini-card__label">Rating</span>
+                  <span class="stat-mini-card__val" id="statTotalActive">-</span>
+                  <span class="stat-mini-card__label">Active Queue</span>
                 </div>
               </div>
 
-              <section class="progress-card" aria-label="Today's progress">
+              <section class="progress-card" aria-label="Delivery progress">
                 <div class="progress-card__top">
-                  <strong>Today&rsquo;s Progress</strong>
-                  <span id="progressCountText" style="color:#16a34a;font-weight:600;">2 of 5 deliveries completed</span>
+                  <strong>Delivery Completion</strong>
+                  <span id="progressCountText" class="progress-card__count">Loading...</span>
                 </div>
                 <div class="progress-card__bar">
-                  <div class="progress-card__fill" id="progressFill" style="width:40%;"></div>
+                  <div class="progress-card__fill" id="progressFill" style="width: 0%"></div>
                 </div>
                 <div class="progress-card__bottom">
-                  <span style="color:#6b7280;font-size:12px;">Keep going! You&rsquo;re doing great today.</span>
-                  <div style="display:flex;align-items:center;gap:10px;">
-                    <strong id="progressPctText" style="color:#16a34a;">40%</strong>
-                    <span class="on-track-pill">&bull; On Track</span>
+                  <span class="progress-card__hint" id="progressHintText">Real-time completion rate across assigned deliveries.</span>
+                  <div class="progress-card__meta">
+                    <strong id="progressPctText" class="progress-card__pct">0%</strong>
+                    <span class="on-track-pill" id="progressBadge">Syncing</span>
                   </div>
                 </div>
               </section>
@@ -167,104 +143,57 @@
           <!-- Delivery Schedule -->
           <section aria-labelledby="scheduleHeading">
             <div class="schedule-header">
-              <h2 id="scheduleHeading">Delivery Schedule</h2>
-              <p>Here&rsquo;s your delivery schedule</p>
+              <div>
+                <h2 id="scheduleHeading">Delivery Schedule</h2>
+                <p>Upcoming and active deliveries assigned to you</p>
+              </div>
+              <a href="/courier/jobs.html" class="schedule-view-all">View All Jobs &rarr;</a>
             </div>
 
-            <div class="schedule-list">
-              <div class="schedule-row schedule-row--priority">
-                <div class="schedule-row__left">
-                  <span class="schedule-num schedule-num--red">1</span>
-                  <span class="schedule-arrow-box" style="background:#fecaca;color:#dc2626;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 3L3 10.5l7.5 3L13.5 21 21 3z" stroke="currentColor" stroke-width="1.8"/></svg>
-                  </span>
-                  <div>
-                    <p class="schedule-row__name">Budi Santoso</p>
-                    <p class="schedule-row__addr">Jl. Melati No. 10, Blok A, Malang.</p>
-                  </div>
-                </div>
-                <div class="schedule-row__right">
-                  <span class="schedule-time">09.00</span>
-                  <span class="status-badge status-badge--pending">Pending</span>
-                </div>
-              </div>
-
-              <div class="schedule-row">
-                <div class="schedule-row__left">
-                  <span class="schedule-num schedule-num--yellow">2</span>
-                  <span class="schedule-arrow-box" style="background:#bbf7d0;color:#16a34a;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 3L3 10.5l7.5 3L13.5 21 21 3z" stroke="currentColor" stroke-width="1.8"/></svg>
-                  </span>
-                  <div>
-                    <p class="schedule-row__name">Siti Rahma</p>
-                    <p class="schedule-row__addr">Jl. Anggrek No. 25, Kav. 3, Malang.</p>
-                  </div>
-                </div>
-                <div class="schedule-row__right">
-                  <span class="schedule-time">11.00</span>
-                  <span class="status-badge status-badge--progress">In Progress</span>
-                </div>
-              </div>
-
-              <div class="schedule-row">
-                <div class="schedule-row__left">
-                  <span class="schedule-num schedule-num--green">3</span>
-                  <span class="schedule-arrow-box" style="background:#bbf7d0;color:#16a34a;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M21 3L3 10.5l7.5 3L13.5 21 21 3z" stroke="currentColor" stroke-width="1.8"/></svg>
-                  </span>
-                  <div>
-                    <p class="schedule-row__name">Dimas Pratama</p>
-                    <p class="schedule-row__addr">Jl. Kenanga No. 18, Blok C, Malang.</p>
-                  </div>
-                </div>
-                <div class="schedule-row__right">
-                  <span class="schedule-time">13.00</span>
-                  <span class="status-badge status-badge--delivered">Delivered</span>
-                </div>
+            <div class="schedule-list" id="courierScheduleList">
+              <div class="courier-loading-state">
+                <span class="courier-spinner" aria-hidden="true"></span>
+                <span>Loading delivery schedule...</span>
               </div>
             </div>
           </section>
 
-          <!-- Bottom Earnings & Monthly Recap -->
+          <!-- Bottom Earnings & Monthly Recap (100% of delivery_fee) -->
           <div class="dash-bottom-grid">
             <section class="recap-card">
               <h2 class="recap-card__title">
-                <span style="color:#16a34a;">&#128179;</span>
+                <span class="recap-icon recap-icon--emerald" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="2" y="5" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M2 10h20" stroke="currentColor" stroke-width="1.8"/></svg>
+                </span>
                 <span>Today&rsquo;s Earnings</span>
               </h2>
               <div class="recap-metrics">
                 <div>
-                  <p class="recap-metric__label">Total Earnings</p>
-                  <p class="recap-metric__val">Rp 50.000</p>
+                  <p class="recap-metric__label">Total Earnings (100% Delivery Fee)</p>
+                  <p class="recap-metric__val" id="todayEarningsVal">Rp 0</p>
                 </div>
                 <div>
-                  <p class="recap-metric__label">Total Deliveries</p>
-                  <p class="recap-metric__val">2</p>
-                </div>
-                <div>
-                  <p class="recap-metric__label">Customer Rating</p>
-                  <p class="recap-metric__val">5 / 5</p>
+                  <p class="recap-metric__label">Completed Today</p>
+                  <p class="recap-metric__val" id="todayDeliveredVal">0</p>
                 </div>
               </div>
             </section>
 
             <section class="recap-card">
               <h2 class="recap-card__title">
-                <span style="color:#2563eb;">&#128197;</span>
-                <span>Monthly Recap</span>
+                <span class="recap-icon recap-icon--blue" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 2v4M16 2v4M3 10h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                </span>
+                <span>This Month Recap</span>
               </h2>
               <div class="recap-metrics">
                 <div>
-                  <p class="recap-metric__label">This Month</p>
-                  <p class="recap-metric__val">Rp 1.000.000</p>
+                  <p class="recap-metric__label">Monthly Earnings</p>
+                  <p class="recap-metric__val" id="monthEarningsVal">Rp 0</p>
                 </div>
                 <div>
-                  <p class="recap-metric__label">Total Deliveries</p>
-                  <p class="recap-metric__val">20</p>
-                </div>
-                <div>
-                  <p class="recap-metric__label">Customer Rating</p>
-                  <p class="recap-metric__val">4.8 / 5</p>
+                  <p class="recap-metric__label">Completed This Month</p>
+                  <p class="recap-metric__val" id="monthDeliveredVal">0</p>
                 </div>
               </div>
             </section>
@@ -272,6 +201,29 @@
         </div>
       </main>
     </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="courier-bottom-nav" aria-label="Courier mobile navigation">
+      <a href="/courier/dashboard.html" class="courier-bottom-link courier-bottom-link--active" aria-current="page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="/courier/jobs.html" class="courier-bottom-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" stroke="currentColor" stroke-width="1.7" />
+        </svg>
+        <span>Jobs</span>
+      </a>
+      <a href="/courier/completed.html" class="courier-bottom-link">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+          <path d="M8.5 12.5L11 15L15.5 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span>Completed</span>
+      </a>
+    </nav>
 
     <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
 

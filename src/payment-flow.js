@@ -2,6 +2,7 @@ import { formatRp } from './data/cartStore.js';
 import {
   expirePaymentIfOverdue,
   fetchOrderByNumber,
+  fetchReservationByCode,
   submitPaymentProof,
   uploadPaymentProof,
 } from './data/supabaseStore.js';
@@ -67,26 +68,106 @@ function startCountdownFromExpiry(elementId, expiresAtIso, { onExpire } = {}) {
   }, 1000);
 }
 
+function setupProofDropzone({ dropzoneId, inputId, browseBtnId, statusTextId, rejectionReason, paymentStatus }) {
+  const dropzone = document.getElementById(dropzoneId);
+  const fileInput = document.getElementById(inputId);
+  const browseBtn = document.getElementById(browseBtnId);
+  const statusText = document.getElementById(statusTextId);
+  let selectedFile = null;
+
+  if (paymentStatus === 'Rejected' && rejectionReason && statusText) {
+    statusText.textContent = `Previous proof rejected: ${rejectionReason}. Please upload a new receipt.`;
+  }
+
+  const handleFile = (file) => {
+    if (!file) return;
+    const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!allowedTypes.includes(file.type) || !['jpg', 'jpeg', 'png', 'pdf'].includes(ext)) {
+      showToast('Invalid file type. Only JPG, PNG, or PDF files are accepted.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('File exceeds 5MB limit. Please choose a smaller receipt.');
+      return;
+    }
+    selectedFile = file;
+    if (statusText) {
+      statusText.textContent = `Selected: ${file.name}`;
+    }
+    showToast(`Receipt "${file.name}" ready to upload.`);
+  };
+
+  browseBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    fileInput?.click();
+  });
+
+  dropzone?.addEventListener('click', () => fileInput?.click());
+  dropzone?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      fileInput?.click();
+    }
+  });
+
+  dropzone?.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('upload-dropzone--dragover');
+  });
+
+  dropzone?.addEventListener('dragleave', () => {
+    dropzone.classList.remove('upload-dropzone--dragover');
+  });
+
+  dropzone?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('upload-dropzone--dragover');
+    handleFile(e.dataTransfer?.files?.[0]);
+  });
+
+  fileInput?.addEventListener('change', () => {
+    handleFile(fileInput.files?.[0]);
+  });
+
+  return {
+    getSelectedFile: () => selectedFile,
+  };
+}
+
+function revealExpiredActions() {
+  const el = document.getElementById('expiredActions');
+  if (el) el.hidden = false;
+}
+
 async function initPaymentFlow() {
   const profile = await requireAuth({ allowedRoles: ['customer', 'admin', 'courier'] });
   if (!profile) return;
 
-  const urlOrder = new URLSearchParams(window.location.search).get('order');
+  const params = new URLSearchParams(window.location.search);
+  const urlOrder = params.get('order');
+  const urlReservation = params.get('reservation');
   let activePayment = getStoredActivePayment();
-  const orderCode = urlOrder || activePayment?.order_code || '';
+  const isReservation = Boolean(
+    urlReservation || (!urlOrder && activePayment?.is_reservation)
+  );
+  const code = urlReservation || urlOrder || activePayment?.order_code || '';
 
-  if (!orderCode) {
-    window.location.replace('/customer/cart.html');
+  if (!code) {
+    window.location.replace(isReservation ? '/customer/reservation.html' : '/customer/cart.html');
     return;
   }
 
-  const dbOrder = await fetchOrderByNumber(orderCode);
-  if (dbOrder) {
+  const dbRecord = isReservation
+    ? await fetchReservationByCode(code)
+    : await fetchOrderByNumber(code);
+  if (dbRecord) {
     activePayment = {
       ...(activePayment || {}),
-      ...dbOrder,
-      order_code: dbOrder.order_code,
-      totals: dbOrder.totals,
+      ...dbRecord,
+      is_reservation: isReservation,
+      order_code: dbRecord.order_code,
+      totals: dbRecord.totals,
     };
     try {
       localStorage.setItem('mojoActivePayment', JSON.stringify(activePayment));
@@ -94,14 +175,33 @@ async function initPaymentFlow() {
       // ignore
     }
   } else if (!activePayment || !activePayment.totals) {
-    window.location.replace('/customer/cart.html');
+    window.location.replace(isReservation ? '/customer/reservation.html' : '/customer/cart.html');
     return;
   }
 
+  const queryParam = isReservation
+    ? `reservation=${encodeURIComponent(activePayment.order_code)}`
+    : `order=${encodeURIComponent(activePayment.order_code)}`;
+
+  const paidRedirectUrl = isReservation
+    ? '/customer/profile-orders.html?tab=reservations&paid=1'
+    : `/customer/order-success.html?order=${encodeURIComponent(activePayment.order_code)}`;
+
+  if (isReservation) {
+    document.querySelectorAll('a.back-methods-link').forEach((link) => {
+      link.href = '/customer/profile-orders.html?tab=reservations';
+      const labelSpan = link.querySelector('span:last-child');
+      if (labelSpan) labelSpan.textContent = 'View My Reservations';
+    });
+    document.querySelectorAll('.qris-summary__label, .approval-row__label').forEach((labelEl) => {
+      if (labelEl.textContent.trim() === 'Order ID') {
+        labelEl.textContent = 'Reservation ID';
+      }
+    });
+  }
+
   if (activePayment.payment_status === 'Paid') {
-    window.location.replace(
-      `/customer/order-success.html?order=${encodeURIComponent(activePayment.order_code)}`
-    );
+    window.location.replace(paidRedirectUrl);
     return;
   }
 
@@ -116,9 +216,20 @@ async function initPaymentFlow() {
     if (orderIdEl) orderIdEl.textContent = `#${activePayment.order_code}`;
     if (totalAmountEl) totalAmountEl.textContent = formatRp(activePayment.totals?.total || 0);
 
+    const dropzoneCtrl = setupProofDropzone({
+      dropzoneId: 'uploadDropzone',
+      inputId: 'receiptFileInput',
+      browseBtnId: 'browseFilesBtn',
+      statusTextId: 'uploadStatusText',
+      rejectionReason: activePayment.rejection_reason,
+      paymentStatus: activePayment.payment_status,
+    });
+
     const handleExpired = async () => {
+      if (activePayment.proof_image || activePayment.payment_status === 'Rejected') return;
       if (activePayment.order_status === 'Cancelled') {
         if (checkStatusBtn) checkStatusBtn.disabled = true;
+        revealExpiredActions();
         showToast('This order was cancelled because the payment deadline expired.');
         return;
       }
@@ -127,26 +238,55 @@ async function initPaymentFlow() {
         activePayment.order_status = 'Cancelled';
         activePayment.payment_status = 'Rejected';
         if (checkStatusBtn) checkStatusBtn.disabled = true;
+        revealExpiredActions();
         showToast('Payment window expired. This order has been cancelled.');
       }
     };
 
     if (activePayment.order_status === 'Cancelled') {
       if (checkStatusBtn) checkStatusBtn.disabled = true;
+      revealExpiredActions();
       showToast('This order has been cancelled.');
-    } else if (activePayment.expires_at) {
+    } else if (activePayment.expires_at && activePayment.payment_status !== 'Rejected') {
       startCountdownFromExpiry('countdownTimer', activePayment.expires_at, {
         onExpire: handleExpired,
       });
     } else {
       const timerEl = document.getElementById('countdownTimer');
-      if (timerEl) timerEl.textContent = '15:00';
+      if (timerEl) timerEl.textContent = activePayment.payment_status === 'Rejected' ? 'Re-upload' : '15:00';
     }
 
-    checkStatusBtn?.addEventListener('click', () => {
-      window.location.href = `/customer/approval-qris.html?order=${encodeURIComponent(
-        activePayment.order_code
-      )}`;
+    checkStatusBtn?.addEventListener('click', async () => {
+      const selectedFile = dropzoneCtrl.getSelectedFile();
+      if (activePayment.payment_status === 'Rejected' && !selectedFile) {
+        showToast('Please select a new QRIS payment screenshot to upload.');
+        return;
+      }
+
+      if (selectedFile) {
+        checkStatusBtn.disabled = true;
+        const uploadRes = await uploadPaymentProof(selectedFile, activePayment.order_code);
+        if (!uploadRes.ok || !uploadRes.path) {
+          showToast(uploadRes.error || 'Failed to upload QRIS payment proof.');
+          checkStatusBtn.disabled = false;
+          return;
+        }
+        const submitRes = await submitPaymentProof(activePayment.db_payment_id, uploadRes.path);
+        if (!submitRes.ok) {
+          showToast(submitRes.error || 'Unable to save payment proof to your order.');
+          checkStatusBtn.disabled = false;
+          return;
+        }
+        activePayment.proof_image = submitRes.proof_image || uploadRes.path;
+        activePayment.payment_status = submitRes.payment_status || 'Pending';
+        try {
+          localStorage.setItem('mojoActivePayment', JSON.stringify(activePayment));
+        } catch {
+          // ignore
+        }
+      }
+
+      window.location.href = `/customer/approval-qris.html?${queryParam}`;
     });
   }
 
@@ -169,21 +309,21 @@ async function initPaymentFlow() {
     setText('bankDiscount', discount > 0 ? `- ${formatRp(discount)}` : '-');
     setText('bankTotal', formatRp(total));
 
-    const dropzone = document.getElementById('uploadDropzone');
-    const fileInput = document.getElementById('receiptFileInput');
-    const browseBtn = document.getElementById('browseFilesBtn');
-    const statusText = document.getElementById('uploadStatusText');
     const confirmUploadBtn = document.getElementById('confirmUploadBtn');
-    let selectedFile = null;
-
-    if (activePayment.payment_status === 'Rejected' && activePayment.rejection_reason && statusText) {
-      statusText.textContent = `Previous proof rejected: ${activePayment.rejection_reason}. Please upload a new receipt.`;
-    }
+    const dropzoneCtrl = setupProofDropzone({
+      dropzoneId: 'uploadDropzone',
+      inputId: 'receiptFileInput',
+      browseBtnId: 'browseFilesBtn',
+      statusTextId: 'uploadStatusText',
+      rejectionReason: activePayment.rejection_reason,
+      paymentStatus: activePayment.payment_status,
+    });
 
     const handleExpired = async () => {
       if (activePayment.proof_image || activePayment.payment_status === 'Rejected') return;
       if (activePayment.order_status === 'Cancelled') {
         if (confirmUploadBtn) confirmUploadBtn.disabled = true;
+        revealExpiredActions();
         showToast('This order was cancelled because the payment deadline expired.');
         return;
       }
@@ -191,12 +331,14 @@ async function initPaymentFlow() {
       if (expRes?.expired) {
         activePayment.order_status = 'Cancelled';
         if (confirmUploadBtn) confirmUploadBtn.disabled = true;
+        revealExpiredActions();
         showToast('Payment window expired. This order has been cancelled.');
       }
     };
 
     if (activePayment.order_status === 'Cancelled') {
       if (confirmUploadBtn) confirmUploadBtn.disabled = true;
+      revealExpiredActions();
       showToast('This order has been cancelled.');
     } else if (activePayment.expires_at && activePayment.payment_status !== 'Rejected') {
       startCountdownFromExpiry('countdownTimer', activePayment.expires_at, {
@@ -219,52 +361,8 @@ async function initPaymentFlow() {
       }
     });
 
-    const handleFile = (file) => {
-      if (!file) return;
-      const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
-      const ext = (file.name.split('.').pop() || '').toLowerCase();
-      if (!allowedTypes.includes(file.type) || !['jpg', 'jpeg', 'png', 'pdf'].includes(ext)) {
-        showToast('Invalid file type. Only JPG, PNG, or PDF files are accepted.');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        showToast('File exceeds 5MB limit. Please choose a smaller receipt.');
-        return;
-      }
-      selectedFile = file;
-      if (statusText) {
-        statusText.textContent = `Selected: ${file.name}`;
-      }
-      showToast(`Receipt "${file.name}" ready to upload.`);
-    };
-
-    browseBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      fileInput?.click();
-    });
-
-    dropzone?.addEventListener('click', () => fileInput?.click());
-
-    dropzone?.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dropzone.classList.add('upload-dropzone--dragover');
-    });
-
-    dropzone?.addEventListener('dragleave', () => {
-      dropzone.classList.remove('upload-dropzone--dragover');
-    });
-
-    dropzone?.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('upload-dropzone--dragover');
-      handleFile(e.dataTransfer?.files?.[0]);
-    });
-
-    fileInput?.addEventListener('change', () => {
-      handleFile(fileInput.files?.[0]);
-    });
-
     confirmUploadBtn?.addEventListener('click', async () => {
+      const selectedFile = dropzoneCtrl.getSelectedFile();
       if (!selectedFile) {
         showToast('Please select a transfer receipt file first.');
         return;
@@ -293,9 +391,7 @@ async function initPaymentFlow() {
         // ignore
       }
 
-      window.location.href = `/customer/approval-bank.html?order=${encodeURIComponent(
-        activePayment.order_code
-      )}`;
+      window.location.href = `/customer/approval-bank.html?${queryParam}`;
     });
   }
 
@@ -317,21 +413,20 @@ async function initPaymentFlow() {
     const applyStatusUI = (latest) => {
       if (!latest) return;
       if (latest.payment_status === 'Paid') {
-        window.location.replace(
-          `/customer/order-success.html?order=${encodeURIComponent(latest.order_code)}`
-        );
+        window.location.replace(paidRedirectUrl);
         return true;
       }
       if (latest.order_status === 'Cancelled') {
-        if (headingEl) headingEl.textContent = 'Order Cancelled';
+        if (headingEl) headingEl.textContent = isReservation ? 'Reservation Cancelled' : 'Order Cancelled';
         if (subtitleEl) {
           subtitleEl.textContent =
-            latest.rejection_reason || 'This order has been cancelled or the payment deadline expired.';
+            latest.rejection_reason ||
+            `This ${isReservation ? 'reservation' : 'order'} has been cancelled or the payment deadline expired.`;
         }
         if (refreshStatusBtn) {
-          refreshStatusBtn.textContent = 'Back to Menu';
+          refreshStatusBtn.textContent = isReservation ? 'Back to Reservation' : 'Back to Menu';
           refreshStatusBtn.onclick = () => {
-            window.location.href = '/customer/menu.html';
+            window.location.href = isReservation ? '/customer/reservation.html' : '/customer/menu.html';
           };
         }
         return true;
@@ -358,12 +453,14 @@ async function initPaymentFlow() {
       if (reuploadMode) {
         const target =
           flowPage === 'approval-qris' ? '/customer/payment-qris.html' : '/customer/payment-bank.html';
-        window.location.href = `${target}?order=${encodeURIComponent(activePayment.order_code)}`;
+        window.location.href = `${target}?${queryParam}`;
         return;
       }
 
       refreshStatusBtn.disabled = true;
-      const latest = await fetchOrderByNumber(activePayment.order_code);
+      const latest = isReservation
+        ? await fetchReservationByCode(activePayment.order_code)
+        : await fetchOrderByNumber(activePayment.order_code);
       refreshStatusBtn.disabled = false;
 
       if (!latest) {

@@ -7,28 +7,29 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/payment-flow.css" />
   </head>
   <body data-flow-page="bank">
-    <main class="bank-page">
+    <main class="bank-page" id="mainContent">
       <div class="bank-layout">
         <!-- Left Column -->
         <section class="bank-left" aria-labelledby="bankPayHeading">
           <header class="bank-header">
-            <h1 class="bank-title" id="bankPayHeading">COMPLETE YOUR PAYMENT</h1>
+            <p class="mk-eyebrow">BCA MANUAL BANK TRANSFER</p>
+            <h1 class="bank-title" id="bankPayHeading">Complete Your Transfer</h1>
             <p class="bank-subtitle">
-              Please transfer the exact amount before the timer expires to secure your order.
+              Transfer the exact total before the payment window closes and attach your transfer receipt below.
             </p>
           </header>
 
-          <!-- Red Timer Banner -->
+          <!-- Countdown Timer Banner -->
           <div class="bank-timer-banner" aria-live="polite">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="13" r="8" stroke="#991B1B" stroke-width="2" />
-              <path d="M12 9V13L14.5 14.5M9 3H15" stroke="#991B1B" stroke-width="2" stroke-linecap="round" />
+              <circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2" />
+              <path d="M12 9V13L14.5 14.5M9 3H15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
             </svg>
             <div>
               <span class="bank-timer-banner__label">Payment Window Expires In</span>
@@ -40,9 +41,9 @@
           <div class="bank-card">
             <h2 class="bank-card__title">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 3L3 8V10H21V8L12 3ZM5 12V18H8V12H5ZM10.5 12V18H13.5V12H10.5ZM16 12V18H19V12H16ZM3 20V22H21V20H3Z" fill="#111827" />
+                <path d="M12 3L3 8V10H21V8L12 3ZM5 12V18H8V12H5ZM10.5 12V18H13.5V12H10.5ZM16 12V18H19V12H16ZM3 20V22H21V20H3Z" fill="currentColor" />
               </svg>
-              <span>Bank Transfer Details</span>
+              <span>Destination Account</span>
             </h2>
 
             <div class="bank-info-rows">
@@ -51,20 +52,22 @@
                 <strong class="bank-info-row__value">Bank Central Asia (BCA)</strong>
               </div>
               <div class="bank-info-row">
-                <span class="bank-info-row__label">Account Name</span>
+                <span class="bank-info-row__label">Account Holder</span>
                 <strong class="bank-info-row__value">Mojo Kitchen</strong>
               </div>
             </div>
 
             <div class="bank-account-box">
-              <span class="bank-info-row__label">Account Number</span>
-              <strong class="bank-account-number" id="bankAccountNum">0000-1111-2222-3333</strong>
+              <div>
+                <span class="bank-info-row__label">Account Number</span>
+                <strong class="bank-account-number" id="bankAccountNum">0000-1111-2222-3333</strong>
+              </div>
               <button type="button" class="bank-copy-btn" id="bankCopyBtn">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect x="9" y="9" width="11" height="11" rx="2" stroke="#111827" stroke-width="2" />
-                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="#111827" stroke-width="2" />
+                  <rect x="9" y="9" width="11" height="11" rx="2" stroke="currentColor" stroke-width="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="2" />
                 </svg>
-                <span>Copy</span>
+                <span>Copy Number</span>
               </button>
             </div>
           </div>
@@ -73,28 +76,29 @@
           <div class="bank-card">
             <h2 class="bank-card__title">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2zm3 6h6m-6 4h6m-6 4h4" stroke="#111827" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2zm3 6h6m-6 4h6m-6 4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span>Proof of Payment</span>
+              <span>Upload Proof of Payment</span>
             </h2>
             <p class="bank-upload-helper">
-              Upload your transfer receipt to expedite the verification process.
+              Attach your BCA transfer screenshot or PDF receipt so our team can confirm your order immediately.
             </p>
 
-            <div class="upload-dropzone" id="uploadDropzone">
+            <div class="upload-dropzone" id="uploadDropzone" tabindex="0" role="button" aria-label="Upload transfer receipt">
               <input
                 type="file"
                 id="receiptFileInput"
-                accept=".jpg,.jpeg,.png,.pdf"
+                accept="image/jpeg,image/png,.jpg,.jpeg,.png,.pdf,application/pdf"
+                aria-label="Upload transfer receipt"
                 hidden
               />
               <div class="upload-dropzone__icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 16V8m0 0l-3 3m3-3l3 3M20 16.5A4.5 4.5 0 0 0 18 8h-1.26A7 7 0 1 0 4 14.25" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M12 16V8m0 0l-3 3m3-3l3 3M20 16.5A4.5 4.5 0 0 0 18 8h-1.26A7 7 0 1 0 4 14.25" stroke="#064638" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
               <p class="upload-dropzone__heading" id="uploadStatusText">
-                Drag &amp; Drop Receipt Here
+                Drag &amp; Drop Transfer Receipt Here
               </p>
               <span class="upload-dropzone__or">or</span>
               <button type="button" class="upload-browse-btn" id="browseFilesBtn">
@@ -106,45 +110,37 @@
 
           <div class="bank-confirm-row">
             <button type="button" class="btn-confirm-upload" id="confirmUploadBtn">
-              <span>Confirm Payment Upload</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" stroke="#FFFFFF" stroke-width="2" />
-                <path d="M8.5 12.5L11 15L15.5 9.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <span>Confirm Payment Upload &rarr;</span>
             </button>
+          </div>
+
+          <div class="expired-actions" id="expiredActions" hidden>
+            <a href="/customer/menu.html" class="expired-actions__btn expired-actions__btn--primary">Back to Menu</a>
+            <a href="/customer/profile-orders.html" class="expired-actions__btn expired-actions__btn--secondary">View My Orders</a>
           </div>
         </section>
 
-        <!-- Right Column: ORDER SUMMARY + Back To Payment Methods -->
+        <!-- Right Column: Sticky ORDER SUMMARY -->
         <aside class="bank-right" aria-labelledby="bankSummaryHeading">
-          <h2 class="bank-summary-heading" id="bankSummaryHeading">ORDER SUMMARY</h2>
-
           <div class="bank-summary-box">
-            <div class="summary-group">
-              <div class="summary-line">
-                <span>Total Items</span>
-                <strong id="bankTotalItems">16 Items</strong>
-              </div>
-              <div class="summary-line">
-                <span>Sub total</span>
-                <strong id="bankSubtotal">Rp 790.000</strong>
-              </div>
-              <div class="summary-line">
-                <span>Delivery fee</span>
-                <strong id="bankDelivery">Rp. 40.000</strong>
-              </div>
-              <div class="summary-line">
-                <span>Estimated arrival</span>
-                <strong>40 min</strong>
-              </div>
-            </div>
-
-            <hr class="summary-dashed" />
+            <h2 class="bank-summary-heading" id="bankSummaryHeading">Order Summary</h2>
 
             <div class="summary-group">
+              <div class="summary-line">
+                <span>Total Portions</span>
+                <strong id="bankTotalItems">0 Items</strong>
+              </div>
+              <div class="summary-line">
+                <span>Subtotal</span>
+                <strong id="bankSubtotal">Rp 0</strong>
+              </div>
+              <div class="summary-line">
+                <span>Delivery Fee</span>
+                <strong id="bankDelivery">Rp 0</strong>
+              </div>
               <div class="summary-line">
                 <span>Tax (10%)</span>
-                <strong class="summary-tax" id="bankTax">Rp. 83.000</strong>
+                <strong class="summary-tax" id="bankTax">Rp 0</strong>
               </div>
               <div class="summary-line">
                 <span>Discount</span>
@@ -152,27 +148,23 @@
               </div>
             </div>
 
-            <hr class="summary-dashed" />
-
             <div class="summary-total-line">
-              <span>Total</span>
-              <strong id="bankTotal">Rp. 913.000</strong>
+              <span>Total Transfer</span>
+              <strong id="bankTotal">Rp 0</strong>
             </div>
-
-            <hr class="summary-dashed" />
           </div>
 
           <div class="bank-back-wrap">
-            <a href="/customer/payment.html" class="back-methods-link">
-              <span class="back-methods-link__arrow" aria-hidden="true">&larr;</span>
-              <span>Back To Payment Methods</span>
+            <a href="/customer/profile-orders.html" class="back-methods-link">
+              <span aria-hidden="true">&larr;</span>
+              <span>View My Active Orders</span>
             </a>
           </div>
         </aside>
       </div>
     </main>
 
-    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+    <div class="toast mk-toast" id="actionToast" role="status" aria-live="polite"></div>
 
     <script type="module" src="/src/payment-flow.js"></script>
   </body>

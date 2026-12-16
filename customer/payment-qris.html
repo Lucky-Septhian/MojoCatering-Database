@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/payment-flow.css" />
@@ -15,17 +15,18 @@
   <body data-flow-page="qris">
     <div class="qris-page">
       <header class="qris-top-bar">
-        <a href="/customer/payment.html" class="back-methods-link">
-          <span class="back-methods-link__arrow" aria-hidden="true">&larr;</span>
-          <span>Back To Payment Methods</span>
+        <a href="/customer/profile-orders.html" class="back-methods-link">
+          <span aria-hidden="true">&larr;</span>
+          <span>View My Active Orders</span>
         </a>
       </header>
 
-      <main class="qris-center">
+      <main class="qris-center" id="mainContent">
         <section class="qris-card" aria-labelledby="qrisHeading">
           <header class="qris-card__header">
-            <h1 class="qris-card__title" id="qrisHeading">Complete Your Payment</h1>
-            <p class="qris-card__subtitle">Scan this QR code</p>
+            <p class="mk-eyebrow">INSTANT QRIS PAYMENT</p>
+            <h1 class="qris-card__title" id="qrisHeading">Scan &amp; Complete Payment</h1>
+            <p class="qris-card__subtitle">Scan this QRIS code using any Indonesian mobile banking or e-wallet app.</p>
           </header>
 
           <div class="qris-card__grid">
@@ -35,15 +36,15 @@
                 <img
                   src="/images/qris-code.svg"
                   alt="QRIS Payment Code for Mojo Kitchen"
-                  width="180"
-                  height="180"
+                  width="176"
+                  height="176"
                   class="qris-qr-img"
                 />
               </div>
               <div class="qris-timer-pill" aria-live="polite">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="13" r="8" stroke="#DC2626" stroke-width="2" />
-                  <path d="M12 9V13L14.5 14.5M9 3H15" stroke="#DC2626" stroke-width="2" stroke-linecap="round" />
+                  <circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2" />
+                  <path d="M12 9V13L14.5 14.5M9 3H15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                 </svg>
                 <span>Expires in <strong id="countdownTimer">14:59</strong></span>
               </div>
@@ -55,29 +56,53 @@
 
               <div class="qris-summary__rows">
                 <div class="qris-summary__row">
-                  <span class="qris-summary__label">Merchant Name</span>
-                  <strong class="qris-summary__value">Mojo Kitchen</strong>
+                  <span class="qris-summary__label">Merchant</span>
+                  <strong class="qris-summary__value">Mojo Kitchen Kota Malang</strong>
                 </div>
                 <div class="qris-summary__row">
-                  <span class="qris-summary__label">Order ID</span>
-                  <strong class="qris-summary__value" id="qrisOrderId">#ORD-DEMO-001</strong>
+                  <span class="qris-summary__label">Reference ID</span>
+                  <strong class="qris-summary__value" id="qrisOrderId">Loading...</strong>
                 </div>
               </div>
 
               <div class="qris-summary__total">
                 <span class="qris-summary__label">Total Amount</span>
-                <strong class="qris-summary__amount" id="qrisTotalAmount">Rp 913.000</strong>
+                <strong class="qris-summary__amount" id="qrisTotalAmount">Rp 0</strong>
+              </div>
+
+              <div class="qris-proof-section">
+                <p class="qris-proof-section__label">Upload QRIS Payment Receipt</p>
+                <div class="upload-dropzone upload-dropzone--compact" id="uploadDropzone" tabindex="0" role="button" aria-label="Upload QRIS payment screenshot">
+                  <input
+                    type="file"
+                    id="receiptFileInput"
+                    accept="image/jpeg,image/png,application/pdf"
+                    aria-label="Upload QRIS payment screenshot"
+                    hidden
+                  />
+                  <span class="upload-dropzone__prompt" id="uploadStatusText">
+                    Drop QRIS screenshot here (JPG, PNG, PDF &bull; Max 5MB)
+                  </span>
+                  <button type="button" class="upload-browse-btn" id="browseFilesBtn">
+                    Choose File
+                  </button>
+                </div>
               </div>
 
               <button type="button" class="btn-check-status" id="checkStatusBtn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M21 12a9 9 0 0 1-15.36 6.36M3 12a9 9 0 0 1 15.36-6.36M21 4v5h-5M3 20v-5h5" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M21 12a9 9 0 0 1-15.36 6.36M3 12a9 9 0 0 1 15.36-6.36M21 4v5h-5M3 20v-5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                <span>Check Payment Status</span>
+                <span>Submit Proof &amp; Check Status</span>
               </button>
 
+              <div class="expired-actions" id="expiredActions" hidden>
+                <a href="/customer/menu.html" class="expired-actions__btn expired-actions__btn--primary">Back to Menu</a>
+                <a href="/customer/profile-orders.html" class="expired-actions__btn expired-actions__btn--secondary">View My Orders</a>
+              </div>
+
               <p class="qris-summary__note">
-                <strong>Do not close</strong> this page until payment is successful.
+                Admin verifies uploaded receipts promptly during operating hours.
               </p>
             </div>
           </div>
@@ -85,7 +110,7 @@
       </main>
     </div>
 
-    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+    <div class="toast mk-toast" id="actionToast" role="status" aria-live="polite"></div>
 
     <script type="module" src="/src/payment-flow.js"></script>
   </body>

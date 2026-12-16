@@ -1,27 +1,27 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Carts — Mojo Kitchen Catering</title>
+    <title>Shopping Cart â€” Mojo Kitchen Catering</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/cart.css" />
   </head>
   <body>
-    <div class="cart-page-wrapper">
-      <!-- Persistent Navigation Bar (Guest / Logged-in synced via localStorage) -->
+    <div class="cart-page-wrapper" id="pageWrapper">
+      <!-- Persistent Navigation Bar -->
       <header class="navbar-outer">
         <nav class="navbar" aria-label="Primary navigation">
           <ul class="nav-links">
             <li><a href="/customer/index.html" class="nav-link">Home</a></li>
-            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
-            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
             <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
           </ul>
 
           <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
@@ -42,12 +42,12 @@
                 aria-haspopup="menu"
                 aria-expanded="false"
               >
-                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <span class="user-profile-name" id="navbarUserName">Account</span>
                 <img
                   src="/images/icon-account.svg"
-                  alt="Account profile"
-                  width="56"
-                  height="56"
+                  alt=""
+                  width="36"
+                  height="36"
                   class="user-profile-avatar"
                 />
               </button>
@@ -55,7 +55,7 @@
               <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
                 <div class="profile-dropdown__header">
                   <span class="profile-dropdown__label">Signed in as</span>
-                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Account</strong>
                 </div>
                 <button
                   type="button"
@@ -77,8 +77,8 @@
               <img
                 src="/images/icon-cart-navbar.svg"
                 alt=""
-                width="40"
-                height="40"
+                width="24"
+                height="24"
                 class="nav-cart-icon"
               />
               <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
@@ -88,115 +88,148 @@
       </header>
 
       <!-- Main 2-Column Cart Stage -->
-      <main class="cart-stage">
-        <div class="cart-layout">
-          <!-- Left Column: CARTS + Search + Item List -->
-          <section class="cart-left" aria-labelledby="cartsHeading">
-            <div class="cart-top-bar">
-              <h1 class="cart-heading" id="cartsHeading">CARTS</h1>
+      <main class="cart-stage" id="mainContent">
+        <div class="cart-container">
+          <nav class="mk-steps" aria-label="Checkout progress">
+            <span class="mk-step mk-step--active" aria-current="step">
+              <span class="mk-step__dot">1</span> Cart
+            </span>
+            <span class="mk-step__sep" aria-hidden="true"></span>
+            <span class="mk-step">
+              <span class="mk-step__dot">2</span> Delivery Details
+            </span>
+            <span class="mk-step__sep" aria-hidden="true"></span>
+            <span class="mk-step">
+              <span class="mk-step__dot">3</span> Payment
+            </span>
+          </nav>
 
-              <div class="cart-search">
-                <span class="cart-search__icon" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
-                    <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                  </svg>
-                </span>
-                <input
-                  type="search"
-                  id="cartSearchInput"
-                  class="cart-search__input"
-                  placeholder="Search item in cart..."
-                  aria-label="Search item in cart"
-                />
+          <div class="cart-layout">
+            <!-- Left Column: Shopping Bag + Free Delivery Meter + Items -->
+            <section class="cart-left" aria-labelledby="cartsHeading">
+              <div class="cart-top-bar">
+                <div>
+                  <p class="mk-eyebrow">REVIEW YOUR ORDER</p>
+                  <h1 class="cart-heading" id="cartsHeading">Your Catering Bag</h1>
+                </div>
+
+                <div class="cart-search">
+                  <span class="cart-search__icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2" />
+                      <path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                  </span>
+                  <input
+                    type="search"
+                    id="cartSearchInput"
+                    class="cart-search__input"
+                    placeholder="Filter items in cart..."
+                    aria-label="Search item in cart"
+                  />
+                </div>
               </div>
-            </div>
 
-            <div class="cart-list" id="cartList"></div>
+              <!-- Free Kota Malang Delivery Threshold Meter (> Rp 500.000) -->
+              <div class="free-delivery-card" id="freeDeliveryBanner" hidden>
+                <div class="free-delivery-card__row">
+                  <span id="freeDeliveryText">Add more to unlock free Kota Malang delivery.</span>
+                </div>
+                <div class="free-delivery-card__track" aria-hidden="true">
+                  <div class="free-delivery-card__fill" id="freeDeliveryFill" style="width: 0%"></div>
+                </div>
+              </div>
 
-            <div class="cart-empty" id="cartEmpty" hidden>
-              <p class="cart-empty__text">Your cart is empty.</p>
-              <div class="cart-empty__actions">
-                <a href="/customer/menu.html" class="cart-empty__btn cart-empty__btn--primary">
-                  Browse Menu
+              <div class="cart-list" id="cartList"></div>
+
+              <div class="cart-empty mk-empty" id="cartEmpty" hidden>
+                <h2 class="mk-empty__title">Your catering bag is empty</h2>
+                <p class="mk-empty__desc">
+                  Explore our freshly prepared Nasi Kuning boxes, Tumpeng platters, and Javanese heritage dishes to begin your order.
+                </p>
+                <div class="cart-empty__actions">
+                  <a href="/customer/menu.html" class="mk-btn mk-btn--turmeric mk-btn--lg">
+                    Explore Menu &rarr;
+                  </a>
+                  <a href="/customer/reservation.html" class="mk-btn mk-btn--outline mk-btn--lg">
+                    Book Event Slot
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            <!-- Right Column: Sticky Order Summary + Promo Code + Checkout CTA -->
+            <aside class="cart-summary-col" aria-labelledby="summaryHeading">
+              <div class="summary-box">
+                <h2 class="summary-heading" id="summaryHeading">Order Summary</h2>
+
+                <div class="summary-group">
+                  <div class="summary-line">
+                    <span>Total Portions</span>
+                    <strong id="summaryTotalItems">0 Items</strong>
+                  </div>
+                  <div class="summary-line">
+                    <span>Subtotal</span>
+                    <strong id="summarySubtotal">Rp. 0</strong>
+                  </div>
+                  <div class="summary-line">
+                    <span>Delivery Fee (Kota Malang)</span>
+                    <strong id="summaryDelivery">Rp. 0</strong>
+                  </div>
+                  <div class="summary-line">
+                    <span>Required Lead Time</span>
+                    <strong id="summaryLeadTime">Min. H-1</strong>
+                  </div>
+                  <div class="summary-line">
+                    <span>Tax (10%)</span>
+                    <strong class="summary-tax" id="summaryTax">Rp. 0</strong>
+                  </div>
+                  <div class="summary-line">
+                    <span>Promo Discount</span>
+                    <strong class="summary-discount" id="summaryDiscount">-</strong>
+                  </div>
+                </div>
+
+                <div class="summary-total-line">
+                  <span>Estimated Total</span>
+                  <strong id="summaryTotal">Rp. 0</strong>
+                </div>
+
+                <div class="promo-block">
+                  <form class="promo-form" id="promoForm">
+                    <input
+                      type="text"
+                      id="promoInput"
+                      class="promo-input"
+                      placeholder="Promo code (optional)"
+                      aria-label="Promo code"
+                    />
+                    <button type="submit" class="promo-apply-btn">Apply</button>
+                  </form>
+                  <p class="promo-hint" id="promoStatus">Available codes:</p>
+                  <div class="promo-chips" aria-label="Quick apply promo codes">
+                    <button type="button" class="promo-chip" data-promo-chip="MOJO10">MOJO10</button>
+                    <button type="button" class="promo-chip" data-promo-chip="TUMPENG50">TUMPENG50</button>
+                    <button type="button" class="promo-chip" data-promo-chip="HEMAT25K">HEMAT25K</button>
+                    <button type="button" class="promo-chip" data-promo-chip="PROMO15">PROMO15</button>
+                  </div>
+                </div>
+
+                <a href="/customer/checkout.html" class="btn-checkout" id="checkoutBtn">
+                  Proceed to Delivery Details &rarr;
                 </a>
-              </div>
-            </div>
-          </section>
 
-          <!-- Right Column: SUMMARY + Promo Code + CHECKOUT -->
-          <aside class="cart-summary-col" aria-labelledby="summaryHeading">
-            <h2 class="summary-heading" id="summaryHeading">SUMMARY</h2>
-
-            <div class="summary-box">
-              <div class="summary-group">
-                <div class="summary-line">
-                  <span>Total Items</span>
-                  <strong id="summaryTotalItems">0 Items</strong>
-                </div>
-                <div class="summary-line">
-                  <span>Sub total</span>
-                  <strong id="summarySubtotal">Rp. 0</strong>
-                </div>
-                <div class="summary-line">
-                  <span>Delivery fee</span>
-                  <strong id="summaryDelivery">Rp. 0</strong>
-                </div>
-                <div class="summary-line">
-                  <span>Delivery Schedule</span>
-                  <strong>Min. H-1 (H-2 Pre-Order)</strong>
+                <div class="cart-back-links">
+                  <a href="/customer/menu.html" class="mk-ghost-link">&larr; Add More Dishes</a>
                 </div>
               </div>
-
-              <hr class="summary-dashed" />
-
-              <div class="summary-group">
-                <div class="summary-line">
-                  <span>Tax (10%)</span>
-                  <strong class="summary-tax" id="summaryTax">Rp. 0</strong>
-                </div>
-                <div class="summary-line">
-                  <span>Discount</span>
-                  <strong class="summary-discount" id="summaryDiscount">-</strong>
-                </div>
-              </div>
-
-              <hr class="summary-dashed" />
-
-              <div class="summary-total-line">
-                <span>Total</span>
-                <strong id="summaryTotal">Rp. 0</strong>
-              </div>
-
-              <hr class="summary-dashed" />
-
-              <form class="promo-form" id="promoForm">
-                <input
-                  type="text"
-                  id="promoInput"
-                  class="promo-input"
-                  placeholder="Enter promo code (optional)"
-                  aria-label="Promo code"
-                />
-                <button type="submit" class="promo-apply-btn">APPLY</button>
-              </form>
-              <p class="promo-hint" id="promoStatus">Try: MOJO10, TUMPENG50, HEMAT25K, PROMO15</p>
-            </div>
-
-            <a href="/customer/checkout.html" class="btn-checkout" id="checkoutBtn">
-              CHECKOUT
-            </a>
-
-            <div class="cart-back-links">
-              <a href="/customer/menu.html" class="cart-back-link">&larr; Continue Shopping</a>
-              <a href="/customer/index.html" class="cart-back-link">Back to Home</a>
-            </div>
-          </aside>
+            </aside>
+          </div>
         </div>
       </main>
     </div>
 
-    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+    <div class="toast mk-toast" id="actionToast" role="status" aria-live="polite"></div>
 
     <script type="module" src="/src/cart.js"></script>
   </body>

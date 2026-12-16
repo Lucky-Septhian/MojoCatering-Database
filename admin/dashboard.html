@@ -7,73 +7,71 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/admin.css" />
   </head>
   <body data-admin-page="dashboard">
     <div class="admin-shell">
-      <!-- Admin Left Sidebar (Matches Screenshot) -->
-      <aside class="admin-sidebar" aria-label="Admin navigation">
+      <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" hidden></div>
+
+      <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
         <div>
           <a href="/admin/dashboard.html" class="admin-brand">
             Mojo<br />Kitchen<span class="admin-brand__dot"></span>
           </a>
 
-          <p class="admin-nav-caption">Menu</p>
+          <p class="admin-nav-caption">Operations</p>
 
           <nav class="admin-nav">
-            <a href="/admin/dashboard.html" class="admin-nav__link admin-nav__link--active">
+            <a href="/admin/dashboard.html" class="admin-nav__link admin-nav__link--active" aria-current="page">
               <span class="admin-nav__link-left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>
                 <span>Dashboard</span>
               </span>
             </a>
 
             <a href="/admin/menu.html" class="admin-nav__link">
               <span class="admin-nav__link-left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" stroke="currentColor" stroke-width="1.8"/></svg>
-                <span>Product</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" stroke="currentColor" stroke-width="1.8"/></svg>
+                <span>Menu Catalog</span>
               </span>
-              <span>&#9662;</span>
             </a>
             <div class="admin-nav__sublist">
-              <a href="/admin/menu.html" class="admin-nav__sublink">Menu</a>
+              <a href="/admin/menu.html" class="admin-nav__sublink">All Menu</a>
               <a href="/admin/menu.html?action=add" class="admin-nav__sublink">Add Menu</a>
             </div>
 
             <a href="/admin/orders.html" class="admin-nav__link">
               <span class="admin-nav__link-left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 4h16v16H4V4zm4 4h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                <span>Order</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4h16v16H4V4zm4 4h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>Operations</span>
               </span>
-              <span>&#9662;</span>
             </a>
             <div class="admin-nav__sublist">
-              <a href="/admin/orders.html" class="admin-nav__sublink">Transaction</a>
-              <a href="/admin/orders.html?tab=invoices" class="admin-nav__sublink">Invoices</a>
-              <a href="/admin/orders.html?tab=create" class="admin-nav__sublink">Create Invoice</a>
+              <a href="/admin/orders.html" class="admin-nav__sublink">Orders &amp; Payments</a>
+              <a href="/admin/orders.html?tab=reservations" class="admin-nav__sublink">Reservations</a>
             </div>
 
             <a href="/admin/users.html" class="admin-nav__link">
               <span class="admin-nav__link-left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5M16 7a3 3 0 1 1 0 6m4 6c0-2-1.5-3.5-3.5-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                <span>Users</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.8"/><path d="M3 19c0-3 2.5-5 6-5s6 2 6 5M16 7a3 3 0 1 1 0 6m4 6c0-2-1.5-3.5-3.5-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>Users &amp; Roles</span>
               </span>
             </a>
 
             <a href="/admin/report.html" class="admin-nav__link">
               <span class="admin-nav__link-left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l5 5v13H6V3zm8 1v5h5M9 13h6M9 17h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                <span>Report</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 3h9l5 5v13H6V3zm8 1v5h5M9 13h6M9 17h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span>Sales Report</span>
               </span>
             </a>
 
             <a href="/admin/settings.html" class="admin-nav__link">
               <span class="admin-nav__link-left">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.5"/></svg>
-                <span>Setting</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="1.5"/></svg>
+                <span>Store Policies</span>
               </span>
             </a>
           </nav>
@@ -86,115 +84,101 @@
       <div class="admin-body">
         <header class="admin-topbar">
           <div class="admin-topbar__left">
+            <button type="button" class="admin-menu-toggle" id="adminSidebarToggle" aria-label="Toggle navigation" aria-expanded="false">
+              &#9776;
+            </button>
             <div class="admin-search">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#6B7280" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
-              <input type="search" id="adminSearchInput" placeholder="Search invoices, customers..." aria-label="Search" />
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="#6B7280" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="search" id="adminSearchInput" placeholder="Search orders or customers..." aria-label="Search orders or customers" />
             </div>
           </div>
 
           <div class="admin-topbar__right">
-            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Notifications">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Pending verifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="topbar-bell-badge" id="adminBellBadge" hidden>0</span>
             </button>
 
             <div class="admin-user-wrap">
-              <button type="button" class="admin-user-btn" id="adminUserBtn">
+              <button type="button" class="admin-user-btn" id="adminUserBtn" aria-haspopup="menu" aria-expanded="false">
                 <img src="/images/icon-account.svg" alt="" width="34" height="34" />
-                <span id="adminUserName">Admin Demo</span>
-                <span>&#9662;</span>
+                <span id="adminUserName">Admin</span>
+                <span aria-hidden="true">&#9662;</span>
               </button>
-              <div class="admin-dropdown" id="adminDropdown" hidden>
-                <a href="/customer/index.html" class="admin-dropdown__item">Customer Homepage</a>
-                <a href="/courier/dashboard.html" class="admin-dropdown__item">Courier Portal</a>
-                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn">Logout</button>
+              <div class="admin-dropdown" id="adminDropdown" role="menu" hidden>
+                <a href="/customer/profile.html" class="admin-dropdown__item" role="menuitem">My Profile</a>
+                <a href="/customer/index.html" class="admin-dropdown__item" role="menuitem">Customer Homepage</a>
+                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn" role="menuitem">Logout</button>
               </div>
             </div>
           </div>
         </header>
 
         <main class="admin-content">
-          <h1 class="admin-page-title">Overview</h1>
+          <div class="admin-header-row">
+            <h1 class="admin-page-title">Operational Overview</h1>
+            <a href="/admin/orders.html" class="btn-admin-green">Manage Operations</a>
+          </div>
 
-          <!-- Top Row: 2x2 KPI Cards + Revenue vs Order Chart -->
-          <div class="overview-top-grid">
-            <div class="kpi-grid">
-              <div class="kpi-card kpi-card--blue">
-                <span class="kpi-card__label">Customers</span>
-                <div class="kpi-card__bottom">
-                  <span class="kpi-card__value">3,781</span>
-                  <span class="kpi-card__trend">+11.01% &#8599;</span>
-                </div>
-              </div>
-              <div class="kpi-card kpi-card--grey">
-                <span class="kpi-card__label">Orders</span>
-                <div class="kpi-card__bottom">
-                  <span class="kpi-card__value" id="kpiOrdersVal">35</span>
-                  <span class="kpi-card__trend">-1.03% &#8599;</span>
-                </div>
-              </div>
-              <div class="kpi-card kpi-card--grey">
-                <span class="kpi-card__label">Revenue</span>
-                <div class="kpi-card__bottom">
-                  <span class="kpi-card__value">Rp.10+ jt</span>
-                  <span class="kpi-card__trend">+15.03% &#8599;</span>
-                </div>
-              </div>
-              <div class="kpi-card kpi-card--lavender">
-                <span class="kpi-card__label">Growth</span>
-                <div class="kpi-card__bottom">
-                  <span class="kpi-card__value">30.1%</span>
-                  <span class="kpi-card__trend">+6.08% &#8599;</span>
-                </div>
+          <!-- Top 4 Live KPI Cards -->
+          <div class="kpi-grid kpi-grid--4">
+            <div class="kpi-card kpi-card--blue">
+              <span class="kpi-card__label">Active Customers</span>
+              <div class="kpi-card__bottom">
+                <span class="kpi-card__value" id="kpiCustomersVal">...</span>
+                <span class="kpi-card__trend" id="kpiCustomersSub">Loading...</span>
               </div>
             </div>
-
-            <!-- Revenue vs Order Dual-Line Chart -->
-            <section class="chart-card" aria-label="Revenue vs Order chart">
-              <div class="chart-card__head">
-                <h2 class="chart-card__title">Revenue vs Order</h2>
-                <div class="chart-legend">
-                  <span><span class="legend-dot" style="background:#2563eb;"></span>Revenue</span>
-                  <span><span class="legend-dot" style="background:#ef4444;"></span>Order</span>
-                </div>
+            <div class="kpi-card kpi-card--grey">
+              <span class="kpi-card__label">Total Orders</span>
+              <div class="kpi-card__bottom">
+                <span class="kpi-card__value" id="kpiOrdersVal">...</span>
+                <span class="kpi-card__trend" id="kpiOrdersSub">Loading...</span>
               </div>
+            </div>
+            <div class="kpi-card kpi-card--grey">
+              <span class="kpi-card__label">Paid Revenue</span>
+              <div class="kpi-card__bottom">
+                <span class="kpi-card__value" id="kpiRevenueVal">...</span>
+                <span class="kpi-card__trend" id="kpiRevenueSub">Loading...</span>
+              </div>
+            </div>
+            <div class="kpi-card kpi-card--lavender">
+              <span class="kpi-card__label">Reservations</span>
+              <div class="kpi-card__bottom">
+                <span class="kpi-card__value" id="kpiReservationsVal">...</span>
+                <span class="kpi-card__trend" id="kpiReservationsSub">Loading...</span>
+              </div>
+            </div>
+          </div>
 
-              <svg class="chart-svg" viewBox="0 0 560 190" fill="none">
-                <g stroke="#E5E7EB" stroke-width="1">
-                  <line x1="36" y1="20" x2="545" y2="20" />
-                  <line x1="36" y1="56" x2="545" y2="56" />
-                  <line x1="36" y1="92" x2="545" y2="92" />
-                  <line x1="36" y1="128" x2="545" y2="128" />
-                  <line x1="36" y1="164" x2="545" y2="164" />
-                </g>
-                <g fill="#9CA3AF" font-size="10" font-family="Inter, sans-serif">
-                  <text x="16" y="23">4</text>
-                  <text x="16" y="59">3</text>
-                  <text x="16" y="95">2</text>
-                  <text x="16" y="131">1</text>
-                  <text x="16" y="167">0</text>
-                  <text x="36" y="182">Jan</text><text x="86" y="182">Feb</text><text x="136" y="182">Mar</text><text x="186" y="182">Apr</text><text x="236" y="182">May</text><text x="286" y="182">Jun</text><text x="336" y="182">Jul</text><text x="386" y="182">Aug</text><text x="436" y="182">Sep</text><text x="486" y="182">Oct</text><text x="530" y="182">Nov</text>
-                </g>
-                <!-- Revenue line (blue) -->
-                <polyline points="42,92 92,128 142,92 192,56 242,20 292,56 342,128 392,56 442,128 492,92 542,20" stroke="#2563EB" stroke-width="1.8" fill="none" />
-                <!-- Order line (red) -->
-                <polyline points="42,144 92,114 142,92 192,58 242,120 292,50 342,94 392,72 442,118 492,34 542,158" stroke="#EF4444" stroke-width="1.5" fill="none" />
-                <!-- Highlight marker & tooltip at Jul -->
-                <line x1="342" y1="128" x2="342" y2="164" stroke="#6B7280" stroke-dasharray="3 3" />
-                <circle cx="342" cy="128" r="5" fill="#FFFFFF" stroke="#111827" stroke-width="2" />
-                <rect x="290" y="42" width="114" height="66" rx="8" fill="#F3F4F6" stroke="#E5E7EB" />
-                <text x="302" y="60" fill="#6B7280" font-size="10" font-family="Inter, sans-serif">Jan, 2026</text>
-                <circle cx="306" cy="76" r="4" fill="#2563EB" />
-                <text x="316" y="80" fill="#111827" font-size="11" font-weight="700" font-family="Inter, sans-serif">Rp1,000,565</text>
-                <circle cx="306" cy="94" r="4" fill="#EF4444" />
-                <text x="316" y="98" fill="#111827" font-size="11" font-weight="700" font-family="Inter, sans-serif">1</text>
-              </svg>
+          <!-- Live Breakdown & Action Needed Queue -->
+          <div class="admin-ops-grid">
+            <section class="panel-card" aria-labelledby="breakdownHeading">
+              <div class="panel-card__head">
+                <h2 class="panel-card__title" id="breakdownHeading">Order Status Breakdown</h2>
+                <a href="/admin/orders.html" class="view-all-link">Orders &rarr;</a>
+              </div>
+              <div class="ops-breakdown-list" id="orderBreakdownList">
+                <p class="admin-empty-text">Loading live status metrics...</p>
+              </div>
+            </section>
+
+            <section class="panel-card" aria-labelledby="actionQueueHeading">
+              <div class="panel-card__head">
+                <h2 class="panel-card__title" id="actionQueueHeading">Action Needed Queue</h2>
+                <a href="/admin/orders.html" class="view-all-link">Review All &rarr;</a>
+              </div>
+              <div class="ops-queue-list" id="opsActionQueue">
+                <p class="admin-empty-text">Checking operational queue...</p>
+              </div>
             </section>
           </div>
 
-          <!-- Recent Invoice Table -->
+          <!-- Recent Orders Table -->
           <section class="panel-card" aria-labelledby="recentInvHeading">
             <div class="panel-card__head">
-              <h2 class="panel-card__title" id="recentInvHeading">Recent Invoice</h2>
+              <h2 class="panel-card__title" id="recentInvHeading">Recent Orders</h2>
               <a href="/admin/orders.html" class="view-all-link">View All &rarr;</a>
             </div>
 
@@ -203,15 +187,19 @@
                 <thead>
                   <tr>
                     <th>No</th>
-                    <th>Id Customer</th>
-                    <th>Customer Name</th>
-                    <th>City</th>
-                    <th>Order Date</th>
-                    <th>Status</th>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Delivery Schedule</th>
+                    <th>Payment</th>
+                    <th>Order Status</th>
                     <th>Amount</th>
                   </tr>
                 </thead>
-                <tbody id="recentInvoiceBody"></tbody>
+                <tbody id="recentInvoiceBody">
+                  <tr>
+                    <td colspan="7" class="admin-empty-cell">Loading recent orders...</td>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </section>

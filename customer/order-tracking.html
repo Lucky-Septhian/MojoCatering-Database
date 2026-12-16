@@ -1,27 +1,27 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Order Tracking — Mojo Kitchen Catering</title>
+    <title>Order Tracking â€” Mojo Kitchen Catering</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/order.css" />
   </head>
   <body data-order-page="tracking">
-    <div class="tracking-page-wrapper">
-      <!-- Persistent Navigation Bar (Guest / Logged-in synced via localStorage) -->
+    <div class="tracking-page-wrapper" id="pageWrapper">
+      <!-- Persistent Navigation Bar -->
       <header class="navbar-outer">
         <nav class="navbar" aria-label="Primary navigation">
           <ul class="nav-links">
             <li><a href="/customer/index.html" class="nav-link">Home</a></li>
-            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
-            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
             <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
           </ul>
 
           <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
@@ -42,12 +42,12 @@
                 aria-haspopup="menu"
                 aria-expanded="false"
               >
-                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
+                <span class="user-profile-name" id="navbarUserName">Account</span>
                 <img
                   src="/images/icon-account.svg"
-                  alt="Account profile"
-                  width="56"
-                  height="56"
+                  alt=""
+                  width="36"
+                  height="36"
                   class="user-profile-avatar"
                 />
               </button>
@@ -55,7 +55,7 @@
               <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
                 <div class="profile-dropdown__header">
                   <span class="profile-dropdown__label">Signed in as</span>
-                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+                  <strong class="profile-dropdown__name" id="dropdownUserName">Account</strong>
                 </div>
                 <button
                   type="button"
@@ -77,8 +77,8 @@
               <img
                 src="/images/icon-cart-navbar.svg"
                 alt=""
-                width="40"
-                height="40"
+                width="24"
+                height="24"
                 class="nav-cart-icon"
               />
               <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
@@ -88,51 +88,54 @@
       </header>
 
       <!-- Main Order Tracking Stage -->
-      <main class="tracking-stage">
+      <main class="tracking-stage" id="mainContent">
         <header class="tracking-header">
-          <h1 class="tracking-title">Order Tracking</h1>
-          <p class="tracking-order-ref" id="trackingOrderId">Order #ORD-DEMO-001</p>
+          <a href="/customer/profile-orders.html" class="tracking-back">&larr; Back to My Orders</a>
+          <h1 class="tracking-title">Live Order Tracking</h1>
+          <p class="tracking-order-ref" id="trackingOrderId">Loading order details...</p>
         </header>
 
-        <!-- Card 1: Progress Stepper + Estimated Delivery Time -->
+        <div class="tracking-status-banner" id="trackingStatusBanner" role="status" hidden></div>
+
+        <!-- Card 1: Progress Stepper + Scheduled Delivery Window -->
         <section class="tracking-card" aria-label="Delivery progress">
           <div class="stepper">
             <div class="stepper__line" aria-hidden="true">
-              <div class="stepper__line-fill"></div>
+              <div class="stepper__line-fill" id="trackingStepperLineFill"></div>
             </div>
 
-            <div class="stepper__step stepper__step--done">
-              <div class="stepper__circle">
+            <div class="stepper__step" data-step="1">
+              <div class="stepper__circle stepper__circle--pending">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <circle cx="12" cy="12" r="9" stroke="#FFFFFF" stroke-width="1.8" />
-                  <path d="M8.5 12.5L11 15L15.5 9.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M8.5 12.5L11 15L15.5 9.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
               <span class="stepper__label">Order Received</span>
             </div>
 
-            <div class="stepper__step stepper__step--done">
-              <div class="stepper__circle">
+            <div class="stepper__step" data-step="2">
+              <div class="stepper__circle stepper__circle--pending">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M6 14v4h12v-4M7 14a4 4 0 0 1-.5-7.97A5 5 0 0 1 16 5.5a4 4 0 0 1 1 8.5H7z" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M6 14v4h12v-4M7 14a4 4 0 0 1-.5-7.97A5 5 0 0 1 16 5.5a4 4 0 0 1 1 8.5H7z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
               <span class="stepper__label">Preparing</span>
             </div>
 
-            <div class="stepper__step stepper__step--active">
-              <div class="stepper__circle">
+            <div class="stepper__step" data-step="3">
+              <div class="stepper__circle stepper__circle--pending">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="#FFFFFF" />
+                  <path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="currentColor" />
                 </svg>
               </div>
               <span class="stepper__label">On Delivery</span>
             </div>
 
-            <div class="stepper__step">
+            <div class="stepper__step" data-step="4">
               <div class="stepper__circle stepper__circle--pending">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M4 20l5-12 7 7-12 5zm9-13l2-3m3 5l3-1m-1 5l2 2" stroke="#1F2937" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M4 20l5-12 7 7-12 5zm9-13l2-3m3 5l3-1m-1 5l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
               </div>
               <span class="stepper__label">Completed</span>
@@ -140,8 +143,8 @@
           </div>
 
           <div class="eta-banner">
-            <p class="eta-banner__label">Estimated Delivery Time</p>
-            <strong class="eta-banner__value" id="trackingEta">April 29, 2026 at 12:00 PM</strong>
+            <p class="eta-banner__label">Scheduled Delivery Window</p>
+            <strong class="eta-banner__value" id="trackingEta">Loading...</strong>
           </div>
         </section>
 
@@ -153,77 +156,61 @@
             <div class="details-row">
               <span class="details-icon" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10zm0-7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" fill="#16A34A" />
+                  <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10zm0-7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" fill="#064638" />
                 </svg>
               </span>
               <div>
                 <span class="details-row__label">Delivery Address</span>
-                <p class="details-row__value" id="trackingAddress">Jl. Melati No. 10, Blok A, Malang</p>
+                <p class="details-row__value" id="trackingAddress">Loading address...</p>
               </div>
             </div>
 
             <div class="details-row">
               <span class="details-icon" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="#16A34A" />
+                  <path d="M2 6h12v9H2V6zm12 3h4l3 3v3h-7V9zM6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm12 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" fill="#064638" />
                 </svg>
               </span>
               <div>
-                <span class="details-row__label">Courier Information</span>
-                <p class="details-row__value">Raka Wijaya</p>
-                <p class="details-row__sub">0812-0000-0101</p>
+                <span class="details-row__label">Assigned Courier</span>
+                <p class="details-row__value" id="trackingCourierName">Awaiting courier assignment</p>
+                <p class="details-row__sub" id="trackingCourierPhone"></p>
               </div>
             </div>
 
             <div class="details-row">
               <span class="details-icon" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <circle cx="12" cy="12" r="9" stroke="#16A34A" stroke-width="2" />
-                  <path d="M12 7v5l3 2" stroke="#16A34A" stroke-width="2" stroke-linecap="round" />
+                  <circle cx="12" cy="12" r="9" stroke="#064638" stroke-width="2" />
+                  <path d="M12 7v5l3 2" stroke="#064638" stroke-width="2" stroke-linecap="round" />
                 </svg>
               </span>
               <div>
                 <span class="details-row__label">Scheduled Time</span>
-                <p class="details-row__value" id="trackingSchedule">April 29, 2026, 12:00 PM</p>
+                <p class="details-row__value" id="trackingSchedule">Loading...</p>
               </div>
             </div>
           </div>
         </section>
 
-        <!-- Card 3: Order Timeline -->
-        <section class="tracking-card" aria-labelledby="timelineHeading">
-          <h2 class="tracking-card__title" id="timelineHeading">Order Timeline</h2>
-
-          <ul class="timeline-list">
-            <li class="timeline-item">
-              <div class="timeline-item__top">
-                <span class="timeline-dot" aria-hidden="true"></span>
-                <strong class="timeline-item__title">Order Received</strong>
-              </div>
-              <p class="timeline-item__time">April 29, 2026 - 9.00 AM</p>
-            </li>
-
-            <li class="timeline-item">
-              <div class="timeline-item__top">
-                <span class="timeline-dot" aria-hidden="true"></span>
-                <strong class="timeline-item__title">Preparing Your Order</strong>
-              </div>
-              <p class="timeline-item__time">April 29, 2026 - 9.30 AM</p>
-            </li>
-
-            <li class="timeline-item timeline-item--current">
-              <div class="timeline-item__top">
-                <span class="timeline-dot timeline-dot--current" aria-hidden="true"></span>
-                <strong class="timeline-item__title timeline-item__title--green">Out for Delivery</strong>
-              </div>
-              <p class="timeline-item__time">April 29, 2026 - 11.15 AM</p>
-            </li>
-          </ul>
+        <!-- Card 3: Ordered Items -->
+        <section class="tracking-card" aria-labelledby="orderedItemsHeading">
+          <h2 class="tracking-card__title" id="orderedItemsHeading">Ordered Items</h2>
+          <ul class="tracking-items-list" id="trackingItemsList"></ul>
         </section>
 
-        <!-- Bottom Action Buttons -->
+        <!-- Card 4: Order Timeline -->
+        <section class="tracking-card" aria-labelledby="timelineHeading">
+          <h2 class="tracking-card__title" id="timelineHeading">Status Timeline</h2>
+          <ul class="timeline-list" id="trackingTimelineList"></ul>
+        </section>
+
+        <!-- Bottom Action Pill Buttons -->
         <div class="tracking-actions">
-          <button type="button" class="btn-tracking btn-tracking--outline" id="cancelOrderBtn" style="color:#dc2626;border-color:#fca5a5;" hidden>
+          <a href="/customer/payment-bank.html" class="btn-tracking btn-tracking--solid" id="trackingReuploadLink" hidden>
+            Re-upload Payment Proof
+          </a>
+          <button type="button" class="btn-tracking btn-tracking--danger" id="cancelOrderBtn" hidden>
             Cancel Order
           </button>
           <button type="button" class="btn-tracking btn-tracking--outline" id="contactCourierBtn">
@@ -236,7 +223,7 @@
       </main>
     </div>
 
-    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+    <div class="toast mk-toast" id="actionToast" role="status" aria-live="polite"></div>
 
     <script type="module" src="/src/order.js"></script>
   </body>
