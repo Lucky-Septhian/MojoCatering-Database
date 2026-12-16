@@ -7,21 +7,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,600;0,700;1,700&family=Poppins:wght@500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/auth.css" />
   </head>
   <body>
-    <main class="auth-page">
+    <main class="auth-page" id="mainContent">
       <section class="auth-card auth-card--register" aria-labelledby="registerHeading">
         <header class="auth-header">
-          <div class="auth-brand-row">
+          <a href="/customer/index.html" class="auth-brand-link" aria-label="Mojo Kitchen Home">
             <span class="auth-brand-dot" aria-hidden="true"></span>
             <span class="auth-brand-name">Mojo Kitchen</span>
-          </div>
+          </a>
           <h1 class="auth-title" id="registerHeading">Create Account</h1>
-          <p class="auth-subtitle">Join us and start ordering</p>
+          <p class="auth-subtitle">Join Mojo Kitchen Kota Malang and start ordering</p>
         </header>
 
         <form class="auth-form" id="registerForm" novalidate>
@@ -33,7 +33,7 @@
                 type="text"
                 id="registerFullName"
                 name="fullName"
-                placeholder="Your Name ..."
+                placeholder="Your full name"
                 autocomplete="name"
                 required
               />
@@ -46,7 +46,7 @@
                 type="email"
                 id="registerEmail"
                 name="email"
-                placeholder="customer.demo@example.com"
+                placeholder="you@example.com"
                 autocomplete="email"
                 required
               />
@@ -54,28 +54,33 @@
 
             <div class="auth-field">
               <label class="auth-label" for="registerPassword">Password</label>
-              <input
-                class="auth-input"
-                type="password"
-                id="registerPassword"
-                name="password"
-                placeholder="**********"
-                autocomplete="new-password"
-                required
-              />
+              <div class="auth-password-wrap">
+                <input
+                  class="auth-input"
+                  type="password"
+                  id="registerPassword"
+                  name="password"
+                  placeholder="Create a strong password"
+                  autocomplete="new-password"
+                  required
+                />
+              </div>
+              <p class="auth-hint">Minimum 8 characters, including at least one letter and one number.</p>
             </div>
 
             <div class="auth-field">
               <label class="auth-label" for="registerConfirmPassword">Confirm Password</label>
-              <input
-                class="auth-input"
-                type="password"
-                id="registerConfirmPassword"
-                name="confirmPassword"
-                placeholder="**********"
-                autocomplete="new-password"
-                required
-              />
+              <div class="auth-password-wrap">
+                <input
+                  class="auth-input"
+                  type="password"
+                  id="registerConfirmPassword"
+                  name="confirmPassword"
+                  placeholder="Repeat your password"
+                  autocomplete="new-password"
+                  required
+                />
+              </div>
             </div>
           </div>
 
@@ -89,13 +94,15 @@
             />
             <label class="auth-terms-text" for="agreeTerms">
               I agree to the
-              <a href="#terms" class="auth-terms-link">Terms of Service and Privacy Policy</a>
+              <button type="button" class="auth-terms-link" id="openTermsBtn">
+                Terms of Service and Privacy Policy
+              </button>
             </label>
           </div>
 
           <div id="authFeedback" class="auth-feedback" role="status" aria-live="polite"></div>
 
-          <button type="submit" class="auth-btn auth-btn--primary">Sign In</button>
+          <button type="submit" class="auth-btn auth-btn--primary">Create Account</button>
 
           <p class="auth-switch">
             <span>Already have an account?</span>

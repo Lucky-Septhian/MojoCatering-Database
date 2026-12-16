@@ -1,438 +1,399 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mojo Kitchen — Catering Co.</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,700&family=Work+Sans:wght@400&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/src/style.css" />
-  </head>
-  <body>
-    <div class="page-wrapper" id="pageWrapper">
-      <!-- Persistent Guest Navigation Bar - Home -->
-      <header class="navbar-outer">
-        <nav class="navbar" aria-label="Primary navigation">
-          <ul class="nav-links">
-            <li><a href="#home" class="nav-link nav-link--active" data-goto-slide="0">Home</a></li>
-            <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
-            <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
-            <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
-          </ul>
 
-          <a href="#home" class="navbar-brand" data-goto-slide="0">Mojo Kitchen</a>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mojo Kitchen â€” Authentic Indonesian Catering in Kota Malang</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
 
-          <!-- Guest Actions (shown when isLoggedIn !== 'true') -->
-          <div class="nav-actions nav-actions--guest" id="guestNavActions">
-            <a href="/customer/register.html" class="btn-register">Register</a>
-            <a href="/customer/login.html" class="btn-login">Login</a>
+<body>
+  <div class="page-wrapper" id="pageWrapper">
+    <!-- Persistent Navigation Bar -->
+    <header class="navbar-outer">
+      <nav class="navbar" aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="/customer/index.html" class="nav-link nav-link--active" aria-current="page">Home</a></li>
+          <li><a href="/customer/menu.html" class="nav-link">Menu</a></li>
+          <li><a href="/customer/reservation.html" class="nav-link">Reservation</a></li>
+          <li><a href="/customer/about.html" class="nav-link">About Us</a></li>
+        </ul>
+
+        <a href="/customer/index.html" class="navbar-brand">Mojo Kitchen</a>
+
+        <!-- Guest Actions -->
+        <div class="nav-actions nav-actions--guest" id="guestNavActions">
+          <a href="/customer/register.html" class="btn-register">Register</a>
+          <a href="/customer/login.html" class="btn-login">Login</a>
+        </div>
+
+        <!-- Logged-in Actions -->
+        <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
+          <div class="user-profile-menu">
+            <button type="button" class="user-profile-trigger" id="profileMenuBtn" aria-haspopup="menu"
+              aria-expanded="false">
+              <span class="user-profile-name" id="navbarUserName">Account</span>
+              <img src="/images/icon-account.svg" alt="" width="36" height="36" class="user-profile-avatar" />
+            </button>
+
+            <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
+              <div class="profile-dropdown__header">
+                <span class="profile-dropdown__label">Signed in as</span>
+                <strong class="profile-dropdown__name" id="dropdownUserName">Account</strong>
+              </div>
+              <button type="button" class="profile-dropdown__logout" id="logoutBtn" role="menuitem">
+                Logout
+              </button>
+            </div>
           </div>
 
-          <!-- Logged-in Actions (shown when isLoggedIn === 'true') -->
-          <div class="nav-actions nav-actions--user" id="userNavActions" hidden>
-            <div class="user-profile-menu">
-              <button
-                type="button"
-                class="user-profile-trigger"
-                id="profileMenuBtn"
-                aria-haspopup="menu"
-                aria-expanded="false"
-              >
-                <span class="user-profile-name" id="navbarUserName">Budi Santoso</span>
-                <img
-                  src="/images/icon-account.svg"
-                  alt="Account profile"
-                  width="56"
-                  height="56"
-                  class="user-profile-avatar"
-                />
-              </button>
+          <button type="button" class="nav-cart-btn" id="navCartBtn" aria-label="Shopping cart">
+            <img src="/images/icon-cart-navbar.svg" alt="" width="24" height="24" class="nav-cart-icon" />
+            <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
+          </button>
+        </div>
+      </nav>
+    </header>
 
-              <div class="profile-dropdown" id="profileDropdown" role="menu" hidden>
-                <div class="profile-dropdown__header">
-                  <span class="profile-dropdown__label">Signed in as</span>
-                  <strong class="profile-dropdown__name" id="dropdownUserName">Budi Santoso</strong>
+    <main class="landing-main" id="mainContent">
+      <!-- 1. Editorial Hero Section -->
+      <section class="lp-hero" aria-labelledby="heroHeading">
+        <div class="lp-container lp-hero__grid">
+          <div class="lp-hero__copy">
+            <h1 class="lp-hero__title" id="heroHeading">
+              <span>Handcrafted Nusantara</span>
+              <span class="lp-hero__accent">feasts for every table.</span>
+            </h1>
+            <p class="lp-hero__desc">
+              From aromatic Nasi Kuning rice boxes to ceremonial Tumpeng Nusantara platters and timeless Javanese
+              classics &mdash; cooked fresh to order and delivered across Kota Malang.
+            </p>
+
+            <div class="lp-hero__actions">
+              <a href="/customer/menu.html" class="mk-btn mk-btn--turmeric mk-btn--lg">
+                Order Catering Menu
+              </a>
+              <a href="/customer/reservation.html" class="mk-btn mk-btn--outline mk-btn--lg">
+                Book Event Slot
+              </a>
+            </div>
+
+            <dl class="lp-hero__highlights" aria-label="Service highlights">
+              <div>
+                <dt>Delivery Area</dt>
+                <dd>Kota Malang</dd>
+              </div>
+              <div>
+                <dt>Free Delivery</dt>
+                <dd>Orders &gt; Rp 500k</dd>
+              </div>
+              <div>
+                <dt>Lead Time</dt>
+                <dd>H-1 &middot; H-2 Pre-Order</dd>
+              </div>
+            </dl>
+          </div>
+
+          <figure class="lp-hero__media">
+            <div class="lp-hero__photo-wrap">
+              <span class="lp-photo-badge">HOUSE SIGNATURE</span>
+              <img src="/images/tumpeng-hero-3fe77c.png" alt="Mojo Kitchen Traditional Tumpeng Nusantara centerpiece"
+                class="lp-hero__img" />
+            </div>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 2. Browse by Catering Category (Warm Sand Band) -->
+      <section class="lp-band lp-band--sand" aria-labelledby="categoriesHeading">
+        <div class="lp-container">
+          <header class="lp-section-head">
+            <div>
+              <p class="mk-eyebrow">CURATED FOR YOUR OCCASION</p>
+              <h2 class="lp-heading" id="categoriesHeading">Explore by Catering Style</h2>
+            </div>
+            <a href="/customer/menu.html" class="mk-btn mk-btn--outline">See All Catalog &rarr;</a>
+          </header>
+
+          <div class="lp-cat-grid">
+            <a href="/customer/menu.html?category=packages" class="lp-cat-card">
+              <div class="lp-cat-card__media">
+                <img src="/images/pkg-tumpeng-nusantara-59adfe.png" alt="Tumpeng and Catering Packages"
+                  loading="lazy" />
+              </div>
+              <div class="lp-cat-card__body">
+                <h3>Tumpeng &amp; Packages</h3>
+                <p>Festive cones and complete buffet portions for celebrations.</p>
+                <span class="lp-cat-card__cta">Browse packages &rarr;</span>
+              </div>
+            </a>
+
+            <a href="/customer/menu.html?category=main-dishes" class="lp-cat-card">
+              <div class="lp-cat-card__media">
+                <img src="/images/menu-ayam-bumbu-rujak-311d77.png" alt="Traditional Main Dishes" loading="lazy" />
+              </div>
+              <div class="lp-cat-card__body">
+                <h3>Main Dishes</h3>
+                <p>Hearty Ayam Bumbu Rujak, Sate Komoh, and spiced mains.</p>
+                <span class="lp-cat-card__cta">Browse mains &rarr;</span>
+              </div>
+            </a>
+
+            <a href="/customer/menu.html?category=side-dishes" class="lp-cat-card">
+              <div class="lp-cat-card__media">
+                <img src="/images/menu-mie-goreng-jawa-730acd.png" alt="Savory Side Dishes" loading="lazy" />
+              </div>
+              <div class="lp-cat-card__body">
+                <h3>Side Dishes</h3>
+                <p>Mie Goreng Jawa, Telur Bali, and authentic accompaniments.</p>
+                <span class="lp-cat-card__cta">Browse sides &rarr;</span>
+              </div>
+            </a>
+
+            <a href="/customer/menu.html?category=pre-order" class="lp-cat-card">
+              <div class="lp-cat-card__media">
+                <span class="lp-photo-badge lp-photo-badge--sm">MIN. H-2</span>
+                <img src="/images/menu-galantine-6829a7.png" alt="Special Pre-Order Heritage Dishes" loading="lazy" />
+              </div>
+              <div class="lp-cat-card__body">
+                <h3>Special Pre-Order</h3>
+                <p>Artisanal Galantine, Pastel Tutup, and specialty platters.</p>
+                <span class="lp-cat-card__cta">Browse pre-orders &rarr;</span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Featured Heritage Dishes (Food-First Product Cards, Live Hydrated) -->
+      <section class="lp-band" aria-labelledby="featuredHeading">
+        <div class="lp-container">
+          <header class="lp-section-head">
+            <div>
+              <p class="mk-eyebrow">CHEF&rsquo;S SELECTION</p>
+              <h2 class="lp-heading" id="featuredHeading">Signature Catering Favorites</h2>
+            </div>
+            <a href="/customer/menu.html" class="mk-btn mk-btn--outline">See All Menu &rarr;</a>
+          </header>
+
+          <div class="lp-featured-grid" id="featuredMenuGrid">
+            <article class="lp-dish-card">
+              <a href="/customer/menu.html" class="lp-dish-card__media">
+                <span class="lp-photo-badge lp-photo-badge--sm">PRE-ORDER H-2</span>
+                <img src="/images/menu-tumpeng-nasi-kuning-7a7c79.png" alt="Tumpeng Nasi Kuning"
+                  class="lp-dish-card__img" loading="lazy" />
+              </a>
+              <div class="lp-dish-card__body">
+                <div class="lp-dish-card__head">
+                  <h3 class="lp-dish-card__title">Tumpeng Nasi Kuning</h3>
+                  <span class="lp-dish-card__price">Rp 150.000</span>
                 </div>
-                <button
-                  type="button"
-                  class="profile-dropdown__logout"
-                  id="logoutBtn"
-                  role="menuitem"
-                >
-                  Logout
-                </button>
+                <p class="lp-dish-card__desc">
+                  Fragrant turmeric yellow rice paired with traditional Javanese side dishes for festive occasions.
+                </p>
+                <div class="lp-dish-card__actions">
+                  <button type="button" class="mk-btn mk-btn--turmeric mk-btn--sm btn-add-cart" data-menu-id="14"
+                    data-category-id="4" data-min-order="1" data-stock="30" data-item="Tumpeng Nasi Kuning"
+                    data-price="150000">
+                    Add to Cart
+                  </button>
+                  <a href="/customer/menu.html" class="mk-ghost-link">Details &rarr;</a>
+                </div>
+              </div>
+            </article>
+
+            <article class="lp-dish-card">
+              <a href="/customer/menu.html" class="lp-dish-card__media">
+                <span class="lp-photo-badge lp-photo-badge--sm">PRE-ORDER H-2</span>
+                <img src="/images/menu-galantine-6829a7.png" alt="Galantine" class="lp-dish-card__img" loading="lazy" />
+              </a>
+              <div class="lp-dish-card__body">
+                <div class="lp-dish-card__head">
+                  <h3 class="lp-dish-card__title">Galantine</h3>
+                  <span class="lp-dish-card__price">Rp 50.000</span>
+                </div>
+                <p class="lp-dish-card__desc">
+                  Tender seasoned meat roll served with rich heritage gravy and crisp garden vegetables.
+                </p>
+                <div class="lp-dish-card__actions">
+                  <button type="button" class="mk-btn mk-btn--turmeric mk-btn--sm btn-add-cart" data-menu-id="15"
+                    data-category-id="4" data-min-order="1" data-stock="40" data-item="Galantine" data-price="50000">
+                    Add to Cart
+                  </button>
+                  <a href="/customer/menu.html" class="mk-ghost-link">Details &rarr;</a>
+                </div>
+              </div>
+            </article>
+
+            <article class="lp-dish-card">
+              <a href="/customer/menu.html" class="lp-dish-card__media">
+                <span class="lp-photo-badge lp-photo-badge--sm">PRE-ORDER H-2</span>
+                <img src="/images/menu-pastel-tutup-1776f1.png" alt="Pastel Tutup" class="lp-dish-card__img"
+                  loading="lazy" />
+              </a>
+              <div class="lp-dish-card__body">
+                <div class="lp-dish-card__head">
+                  <h3 class="lp-dish-card__title">Pastel Tutup</h3>
+                  <span class="lp-dish-card__price">Rp 30.000</span>
+                </div>
+                <p class="lp-dish-card__desc">
+                  Velvety mashed potato baked golden over chicken, glass noodles, and savory vegetables.
+                </p>
+                <div class="lp-dish-card__actions">
+                  <button type="button" class="mk-btn mk-btn--turmeric mk-btn--sm btn-add-cart" data-menu-id="16"
+                    data-category-id="4" data-min-order="1" data-stock="30" data-item="Pastel Tutup" data-price="30000">
+                    Add to Cart
+                  </button>
+                  <a href="/customer/menu.html" class="mk-ghost-link">Details &rarr;</a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Split Feature Editorial Band (Sage Mist Band â€” DESIGN.md Split Section) -->
+      <section class="lp-band lp-band--sage" aria-labelledby="signatureHeading">
+        <div class="lp-container lp-split">
+          <div class="lp-split__copy">
+            <p class="mk-eyebrow">CEREMONIAL CATERING &amp; PACKAGES</p>
+            <h2 class="lp-heading lp-heading--lg" id="signatureHeading">
+              Made fresh on the morning of your event.
+            </h2>
+            <p class="lp-body">
+              We operate exclusively made-to-order with daily kitchen capacity controls so every Tumpeng Nusantara and
+              Nasi Kuning box arrives warm, fragrant, and impeccably garnished.
+            </p>
+
+            <div class="lp-feature-points">
+              <div class="lp-feature-point">
+                <strong>Transparent Per-Portion Pricing</strong>
+                <p>Clear minimum portion counts on group packages with 10% tax and automatic free Kota Malang delivery
+                  above Rp 500.000.</p>
+              </div>
+              <div class="lp-feature-point">
+                <strong>Dedicated Event Slot Reservations</strong>
+                <p>Lock in your event date at least H-2 between 07:00&ndash;16:00 WIB with instant online QRIS or BCA
+                  transfer checkout.</p>
               </div>
             </div>
 
-            <button
-              type="button"
-              class="nav-cart-btn"
-              id="navCartBtn"
-              aria-label="Shopping cart"
-            >
-              <img
-                src="/images/icon-cart-navbar.svg"
-                alt=""
-                width="40"
-                height="40"
-                class="nav-cart-icon"
-              />
-              <span class="nav-cart-badge" id="navCartBadge" hidden>0</span>
-            </button>
+            <div class="lp-split__actions">
+              <a href="/customer/reservation.html" class="mk-btn mk-btn--primary mk-btn--lg">
+                Plan an Event Reservation
+              </a>
+            </div>
           </div>
-        </nav>
-      </header>
 
-      <!-- 4-Slide Homepage Carousel -->
-      <main id="home" class="hero">
-        <!-- Previous Slide Control -->
-        <div class="slide-rail slide-rail--prev">
-          <button
-            type="button"
-            class="slide-btn"
-            id="prevSlideBtn"
-            aria-label="Previous slide"
-          >
-            <img
-              src="/images/slide-btn-bg.svg"
-              alt=""
-              class="slide-btn__bg"
-              aria-hidden="true"
-            />
-            <img
-              src="/images/icon-prev.svg"
-              alt=""
-              class="slide-btn__icon"
-              aria-hidden="true"
-            />
-          </button>
-        </div>
-
-        <!-- Carousel Viewport -->
-        <div class="carousel-viewport" aria-live="polite">
-          <div class="carousel-track" id="carouselTrack">
-            <!-- ============================================================
-                 SLIDE 1: Homepage 1 (Hero)
-                 ============================================================ -->
-            <section class="carousel-slide" data-slide="0" aria-label="Homepage 1 - Hero">
-              <div class="hero-content">
-                <div class="hero-copy">
-                  <p class="hero-eyebrow">
-                    TRADITIONAL FLAVORS &amp; FESTIVE SPECIALS
-                  </p>
-                  <h1 class="hero-title">
-                    <span class="hero-title__primary">Mojo Kitchen</span>
-                    <span class="hero-title__accent">Catering Co.</span>
-                  </h1>
-                  <p class="hero-description">
-                    Authentic nasi kuning and handcrafted tumpeng, beautifully prepared
-                    for birthdays, corporate events, and memorable celebrations.
-                  </p>
-                  <a href="/customer/menu.html" class="btn-view-menu">VIEW MENU</a>
-                </div>
-
-                <figure class="hero-visual">
-                  <div class="hero-image-frame">
-                    <img
-                      src="/images/tumpeng-hero-3fe77c.png"
-                      alt="Best Seller - Traditional Tumpeng"
-                      class="hero-image"
-                    />
-                  </div>
-                  <figcaption class="hero-caption">
-                    Best Seller - Traditional Tumpeng
-                  </figcaption>
-                </figure>
+          <div class="lp-split__visuals">
+            <figure class="lp-split__main-photo">
+              <img src="/images/signature-tumpeng-1.png" alt="Handcrafted Tumpeng Nusantara with traditional garnishes"
+                loading="lazy" />
+            </figure>
+            <div class="lp-split__sub-row">
+              <img src="/images/signature-tumpeng-2.png" alt="Assorted Indonesian heritage dishes"
+                class="lp-split__sub-photo" loading="lazy" />
+              <div class="lp-trust-tile">
+                <strong class="lp-trust-tile__score">4.9 / 5</strong>
+                <span>Rated by 2,000+ families &amp; corporate hosts across Kota Malang since 2010.</span>
+                <a href="/customer/about.html#reviews" class="mk-ghost-link">Customer stories &rarr;</a>
               </div>
-            </section>
-
-            <!-- ============================================================
-                 SLIDE 2: Homepage 2 (The Signature Collection)
-                 ============================================================ -->
-            <section class="carousel-slide" data-slide="1" aria-label="Homepage 2 - The Signature Collection">
-              <div class="signature-layout">
-                <div class="signature-media">
-                  <div class="signature-collage">
-                    <figure class="signature-photo signature-photo--left">
-                      <img
-                        src="/images/signature-tumpeng-1.png"
-                        alt="Tumpeng Nusantara Package"
-                        class="signature-photo__img"
-                      />
-                      <figcaption class="signature-caption">
-                        Tumpeng Nusantara Package
-                      </figcaption>
-                    </figure>
-                    <div class="signature-photo signature-photo--right">
-                      <img
-                        src="/images/signature-tumpeng-2.png"
-                        alt="Signature catering platter"
-                        class="signature-photo__img"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div class="signature-copy">
-                  <div class="signature-rating">
-                    <div class="signature-stars" aria-label="5 out of 5 stars">
-                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
-                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
-                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
-                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
-                      <img src="/images/icon-star-green.svg" alt="" width="33" height="33" />
-                    </div>
-                    <span class="signature-rating-text">4.9/5 Rating</span>
-                  </div>
-
-                  <h2 class="signature-heading">The Signature Collection</h2>
-
-                  <p class="signature-description">
-                    From authentic boxed meals to beautifully crafted celebration
-                    platters, we offer a perfect blend of everyday comfort and festive
-                    flavors&mdash;carefully prepared to make your special moments even
-                    more memorable.
-                  </p>
-
-                  <a
-                    href="/customer/menu.html?category=packages"
-                    class="btn-see-packages"
-                    id="seePackagesBtn"
-                  >
-                    See Packages
-                  </a>
-                </div>
-              </div>
-            </section>
-
-            <!-- ============================================================
-                 SLIDE 3: Homepage 3 (A Legacy of Flavor / Stats)
-                 ============================================================ -->
-            <section class="carousel-slide" data-slide="2" aria-label="Homepage 3 - A Legacy of Flavor">
-              <div class="legacy-layout">
-                <div class="legacy-story">
-                  <h2 class="legacy-heading">A Legacy of Flavor, Crafted for Today</h2>
-                  <p class="legacy-subheading">
-                    Where traditional flavors meet modern culinary creativity.
-                  </p>
-                  <div class="legacy-body">
-                    <p>
-                      At Mojo Kitchen, we craft a story through every dish. Our journey
-                      began with a deep love for the rich flavors of Indonesian cuisine,
-                      which has grown into a harmonious blend of our iconic nasi kuning
-                      and beloved heritage dishes such as Galantine and Pastel Tutup. We
-                      combine time-honored recipes with modern techniques to create
-                      dishes that are not only comforting to the palate but also elegant
-                      in presentation.
-                    </p>
-                    <p>
-                      We believe that every event is a milestone. That&rsquo;s why we
-                      meticulously source every ingredient and handle every dish with the
-                      same care we would for our own family gatherings.
-                    </p>
-                  </div>
-                  <div class="legacy-signature">
-                    <span class="legacy-signature__line" aria-hidden="true"></span>
-                    <span class="legacy-signature__brand">Mojo Kitchen</span>
-                  </div>
-                </div>
-
-                <div class="legacy-divider" aria-hidden="true"></div>
-
-                <div class="legacy-stats" aria-label="Mojo Kitchen statistics">
-                  <div class="legacy-stat">
-                    <span class="legacy-stat__value">5+</span>
-                    <span class="legacy-stat__label">Years Of Tradition</span>
-                  </div>
-                  <div class="legacy-stat">
-                    <span class="legacy-stat__value">500+</span>
-                    <span class="legacy-stat__label">Events Served</span>
-                  </div>
-                  <div class="legacy-stat">
-                    <span class="legacy-stat__value">2000+</span>
-                    <span class="legacy-stat__label">Happy Customers</span>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <!-- ============================================================
-                 SLIDE 4: Homepage 4 (Specialized Menu)
-                 ============================================================ -->
-            <section class="carousel-slide" data-slide="3" aria-label="Homepage 4 - Specialized Menu">
-              <div class="specialized-layout">
-                <header class="specialized-header">
-                  <h2 class="specialized-heading">Specialized Menu</h2>
-                  <p class="specialized-subtitle">Our special pre-order menu</p>
-                </header>
-
-                <div class="specialized-toolbar">
-                  <a
-                    href="/customer/menu.html"
-                    class="browse-categories-btn"
-                    id="browseCategoriesBtn"
-                  >
-                    Browse All Categories
-                  </a>
-                </div>
-
-                <div class="menu-cards-grid">
-                  <!-- Card 1: Tumpeng Nasi Kuning -->
-                  <article class="menu-card">
-                    <div class="menu-card__media">
-                      <img
-                        src="/images/menu-tumpeng-nasi-kuning-7a7c79.png"
-                        alt="Tumpeng Nasi Kuning"
-                        class="menu-card__img"
-                      />
-                    </div>
-                    <div class="menu-card__body">
-                      <div class="menu-card__title-row">
-                        <h3 class="menu-card__title">Tumpeng Nasi Kuning</h3>
-                        <span class="menu-card__rating">
-                          <img src="/images/icon-star-rating.svg" alt="" width="14" height="14" />
-                          <span>4.9</span>
-                        </span>
-                      </div>
-                      <p class="menu-card__desc">
-                        Fragrant yellow rice served with savory traditional side dishes,
-                        offering a festive balance of rich flavor and comforting texture.
-                      </p>
-                      <hr class="menu-card__divider" />
-                      <div class="menu-card__footer">
-                        <span class="menu-card__price">Start From Rp 150.000</span>
-                        <button
-                          type="button"
-                          class="btn-add-cart"
-                          data-item="Tumpeng Nasi Kuning"
-                          data-price="150000"
-                        >
-                          <img src="/images/icon-cart-outline.svg" alt="" width="19" height="19" />
-                          <span>Add to Cart</span>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-
-                  <!-- Card 2: Galantine -->
-                  <article class="menu-card">
-                    <div class="menu-card__media">
-                      <img
-                        src="/images/menu-galantine-6829a7.png"
-                        alt="Galantine"
-                        class="menu-card__img"
-                      />
-                    </div>
-                    <div class="menu-card__body">
-                      <div class="menu-card__title-row">
-                        <h3 class="menu-card__title">Galantine</h3>
-                        <span class="menu-card__rating">
-                          <img src="/images/icon-star-rating.svg" alt="" width="14" height="14" />
-                          <span>5.0</span>
-                        </span>
-                      </div>
-                      <p class="menu-card__desc">
-                        Tender seasoned meat served with smooth sauce and vegetables,
-                        creating a hearty dish with balanced flavor and texture.
-                      </p>
-                      <hr class="menu-card__divider" />
-                      <div class="menu-card__footer">
-                        <span class="menu-card__price">Rp 50.000</span>
-                        <button
-                          type="button"
-                          class="btn-add-cart"
-                          data-item="Galantine"
-                          data-price="50000"
-                        >
-                          <img src="/images/icon-cart-outline.svg" alt="" width="19" height="19" />
-                          <span>Add to Cart</span>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-
-                  <!-- Card 3: Pastel Tutup -->
-                  <article class="menu-card">
-                    <div class="menu-card__media">
-                      <img
-                        src="/images/menu-pastel-tutup-1776f1.png"
-                        alt="Pastel Tutup"
-                        class="menu-card__img"
-                      />
-                    </div>
-                    <div class="menu-card__body">
-                      <div class="menu-card__title-row">
-                        <h3 class="menu-card__title">Pastel Tutup</h3>
-                        <span class="menu-card__rating">
-                          <img src="/images/icon-star-rating.svg" alt="" width="14" height="14" />
-                          <span>4.8</span>
-                        </span>
-                      </div>
-                      <p class="menu-card__desc">
-                        Creamy mashed potato layered over savory filling, baked until
-                        golden for a comforting blend of flavor and texture.
-                      </p>
-                      <hr class="menu-card__divider" />
-                      <div class="menu-card__footer">
-                        <span class="menu-card__price">Rp 30.000</span>
-                        <button
-                          type="button"
-                          class="btn-add-cart"
-                          data-item="Pastel Tutup"
-                          data-price="30000"
-                        >
-                          <img src="/images/icon-cart-outline.svg" alt="" width="19" height="19" />
-                          <span>Add to Cart</span>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                </div>
-              </div>
-            </section>
+            </div>
           </div>
         </div>
+      </section>
 
-        <!-- Next Slide Control -->
-        <div class="slide-rail slide-rail--next">
-          <button
-            type="button"
-            class="slide-btn"
-            id="nextSlideBtn"
-            aria-label="Next slide"
-          >
-            <img
-              src="/images/slide-btn-bg.svg"
-              alt=""
-              class="slide-btn__bg"
-              aria-hidden="true"
-            />
-            <img
-              src="/images/icon-next.svg"
-              alt=""
-              class="slide-btn__icon"
-              aria-hidden="true"
-            />
-          </button>
+      <!-- 5. Seamless 3-Step Ordering Flow + Heritage Milestones -->
+      <section class="lp-band" aria-labelledby="howHeading">
+        <div class="lp-container">
+          <header class="lp-section-head">
+            <div>
+              <p class="mk-eyebrow">FROM KITCHEN TO CELEBRATION</p>
+              <h2 class="lp-heading" id="howHeading">Ordering Catering, Simplified</h2>
+            </div>
+          </header>
+
+          <div class="lp-steps-grid">
+            <article class="lp-step-card">
+              <span class="lp-step-card__num">01</span>
+              <h3 class="lp-step-card__title">Build Your Menu</h3>
+              <p class="lp-step-card__desc">
+                Choose individual dishes, Nasi Kuning boxes, or Tumpeng packages matched to your guest count and minimum
+                portion rules.
+              </p>
+            </article>
+
+            <article class="lp-step-card">
+              <span class="lp-step-card__num">02</span>
+              <h3 class="lp-step-card__title">Set Schedule &amp; Address</h3>
+              <p class="lp-step-card__desc">
+                Pick a saved Kota Malang address and schedule delivery (H-1 regular orders, H-2 Special Pre-Order &amp;
+                Event Reservations).
+              </p>
+            </article>
+
+            <article class="lp-step-card">
+              <span class="lp-step-card__num">03</span>
+              <h3 class="lp-step-card__title">Pay &amp; Track Live</h3>
+              <p class="lp-step-card__desc">
+                Complete payment via QRIS, BCA Bank Transfer, or eligible COD (up to Rp 300.000) and follow live
+                kitchen-to-courier progress.
+              </p>
+            </article>
+          </div>
+
+          <div class="lp-milestones" aria-label="Mojo Kitchen heritage milestones">
+            <div class="lp-milestone">
+              <strong>Since 2010</strong>
+              <span>Established in Kota Malang</span>
+            </div>
+            <div class="lp-milestone">
+              <strong>500+</strong>
+              <span>Corporate &amp; Family Events Served</span>
+            </div>
+            <div class="lp-milestone">
+              <strong>2,000+</strong>
+              <span>Happy Customers &amp; Hosts</span>
+            </div>
+          </div>
         </div>
-      </main>
+      </section>
 
-      <!-- Subtle Slide Indicators -->
-      <div class="carousel-dots" role="tablist" aria-label="Homepage slides">
-        <button type="button" class="carousel-dot carousel-dot--active" data-goto-slide="0" aria-label="Slide 1: Hero" aria-selected="true"></button>
-        <button type="button" class="carousel-dot" data-goto-slide="1" aria-label="Slide 2: The Signature Collection" aria-selected="false"></button>
-        <button type="button" class="carousel-dot" data-goto-slide="2" aria-label="Slide 3: A Legacy of Flavor" aria-selected="false"></button>
-        <button type="button" class="carousel-dot" data-goto-slide="3" aria-label="Slide 4: Specialized Menu" aria-selected="false"></button>
-      </div>
-    </div>
+      <!-- 6. Deep Forest Conversion Banner -->
+      <section class="lp-cta-section" aria-labelledby="ctaHeading">
+        <div class="lp-container">
+          <div class="lp-cta-panel">
+            <div class="lp-cta-panel__copy">
+              <p class="lp-cta-panel__eyebrow">READY TO HOST?</p>
+              <h2 class="lp-cta-panel__title" id="ctaHeading">
+                Bring authentic Malang hospitality to your next celebration.
+              </h2>
+              <p class="lp-cta-panel__desc">
+                Order fresh dishes for tomorrow or reserve a dedicated Tumpeng catering slot for your upcoming syukuran,
+                birthday, or office gathering.
+              </p>
+            </div>
+            <div class="lp-cta-panel__actions">
+              <a href="/customer/menu.html" class="mk-btn mk-btn--turmeric mk-btn--lg">Start Ordering &rarr;</a>
+              <a href="/customer/reservation.html" class="mk-btn mk-btn--outline-light mk-btn--lg">Reserve Event
+                Date</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 
-    <!-- Action Feedback Toast -->
-    <div class="toast" id="actionToast" role="status" aria-live="polite"></div>
+  <!-- Action Toast -->
+  <div class="toast mk-toast" id="actionToast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="/src/main.js"></script>
-  </body>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
 </html>

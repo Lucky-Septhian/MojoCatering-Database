@@ -3,39 +3,40 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Users — Mojo Kitchen Admin</title>
+    <title>Users &amp; Roles — Mojo Kitchen Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/admin.css" />
   </head>
   <body data-admin-page="users">
     <div class="admin-shell">
-      <aside class="admin-sidebar" aria-label="Admin navigation">
+      <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" hidden></div>
+
+      <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
         <div>
           <a href="/admin/dashboard.html" class="admin-brand">
             Mojo<br />Kitchen<span class="admin-brand__dot"></span>
           </a>
-          <p class="admin-nav-caption">Menu</p>
+          <p class="admin-nav-caption">Operations</p>
           <nav class="admin-nav">
             <a href="/admin/dashboard.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Dashboard</span></span></a>
-            <a href="/admin/menu.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Product</span></span><span>&#9662;</span></a>
+            <a href="/admin/menu.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Menu Catalog</span></span></a>
             <div class="admin-nav__sublist">
-              <a href="/admin/menu.html" class="admin-nav__sublink">Menu</a>
+              <a href="/admin/menu.html" class="admin-nav__sublink">All Menu</a>
               <a href="/admin/menu.html?action=add" class="admin-nav__sublink">Add Menu</a>
             </div>
-            <a href="/admin/orders.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Order</span></span><span>&#9662;</span></a>
+            <a href="/admin/orders.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Operations</span></span></a>
             <div class="admin-nav__sublist">
-              <a href="/admin/orders.html" class="admin-nav__sublink">Transaction</a>
-              <a href="/admin/orders.html?tab=invoices" class="admin-nav__sublink">Invoices</a>
-              <a href="/admin/orders.html?tab=create" class="admin-nav__sublink">Create Invoice</a>
+              <a href="/admin/orders.html" class="admin-nav__sublink">Orders &amp; Payments</a>
+              <a href="/admin/orders.html?tab=reservations" class="admin-nav__sublink">Reservations</a>
             </div>
-            <a href="/admin/users.html" class="admin-nav__link admin-nav__link--active"><span class="admin-nav__link-left"><span>Users</span></span></a>
-            <a href="/admin/report.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Report</span></span></a>
-            <a href="/admin/settings.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Setting</span></span></a>
+            <a href="/admin/users.html" class="admin-nav__link admin-nav__link--active" aria-current="page"><span class="admin-nav__link-left"><span>Users &amp; Roles</span></span></a>
+            <a href="/admin/report.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Sales Report</span></span></a>
+            <a href="/admin/settings.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Store Policies</span></span></a>
           </nav>
         </div>
         <p class="admin-sidebar__footer">&copy; 2026 Mojo Kitchen</p>
@@ -44,46 +45,70 @@
       <div class="admin-body">
         <header class="admin-topbar">
           <div class="admin-topbar__left">
+            <button type="button" class="admin-menu-toggle" id="adminSidebarToggle" aria-label="Toggle navigation" aria-expanded="false">
+              &#9776;
+            </button>
             <div class="admin-search">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#6B7280" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
-              <input type="search" id="adminSearchInput" placeholder="Search users by name or role..." aria-label="Search users" />
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="#6B7280" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="search" id="adminSearchInput" placeholder="Search users by name, email, or phone..." aria-label="Search users" />
             </div>
           </div>
           <div class="admin-topbar__right">
-            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Notifications">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Pending verifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="topbar-bell-badge" id="adminBellBadge" hidden>0</span>
             </button>
             <div class="admin-user-wrap">
-              <button type="button" class="admin-user-btn" id="adminUserBtn">
+              <button type="button" class="admin-user-btn" id="adminUserBtn" aria-haspopup="menu" aria-expanded="false">
                 <img src="/images/icon-account.svg" alt="" width="34" height="34" />
-                <span id="adminUserName">Admin Demo</span>
-                <span>&#9662;</span>
+                <span id="adminUserName">Admin</span>
+                <span aria-hidden="true">&#9662;</span>
               </button>
-              <div class="admin-dropdown" id="adminDropdown" hidden>
-                <a href="/customer/index.html" class="admin-dropdown__item">Customer Homepage</a>
-                <a href="/courier/dashboard.html" class="admin-dropdown__item">Courier Portal</a>
-                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn">Logout</button>
+              <div class="admin-dropdown" id="adminDropdown" role="menu" hidden>
+                <a href="/customer/profile.html" class="admin-dropdown__item" role="menuitem">My Profile</a>
+                <a href="/customer/index.html" class="admin-dropdown__item" role="menuitem">Customer Homepage</a>
+                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn" role="menuitem">Logout</button>
               </div>
             </div>
           </div>
         </header>
 
         <main class="admin-content">
-          <h1 class="admin-page-title">Users &amp; Roles</h1>
+          <div class="admin-header-row">
+            <h1 class="admin-page-title">Users &amp; Role Management</h1>
+            <div class="admin-filters-bar">
+              <select id="userRoleFilter" class="table-select table-select--filter" aria-label="Filter users by role">
+                <option value="All">All Roles</option>
+                <option value="Customer">Customer</option>
+                <option value="Courier">Courier</option>
+                <option value="Admin">Admin</option>
+              </select>
+              <select id="userStatusFilter" class="table-select table-select--filter" aria-label="Filter users by status">
+                <option value="All">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+
           <section class="panel-card">
             <div class="admin-table-wrap">
               <table class="admin-table">
                 <thead>
                   <tr>
                     <th>ID</th>
-                    <th>Name</th>
+                    <th>Name &amp; Phone</th>
                     <th>Email</th>
                     <th>Role</th>
                     <th>Status</th>
                     <th>Joined</th>
                   </tr>
                 </thead>
-                <tbody id="adminUsersBody"></tbody>
+                <tbody id="adminUsersBody">
+                  <tr>
+                    <td colspan="6" class="admin-empty-cell">Loading users...</td>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </section>

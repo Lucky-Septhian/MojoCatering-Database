@@ -1,15 +1,21 @@
+import { formatRp } from './data/cartStore.js';
+import { fetchMenuCatalog } from './data/menuApi.js';
+import { createReservationAtomic, formatLocalIsoDate } from './data/supabaseStore.js';
+import { getVerifiedSessionProfile } from './lib/authGuard.js';
+import { escapeHtml, safeImageUrl } from './lib/sanitize.js';
 import { initNavbar } from './navbar.js';
-import { saveReservation } from './data/supabaseStore.js';
 
-/* Form & Summary DOM Elements */
 const form = document.getElementById('reservationForm');
+const authNoticeEl = document.getElementById('resAuthNotice');
 const eventDateInput = document.getElementById('eventDate');
+const eventDateHintEl = document.getElementById('eventDateHint');
 const eventTimeInput = document.getElementById('eventTime');
 const guestCountInput = document.getElementById('guestCount');
+const guestCountHintEl = document.getElementById('guestCountHint');
 const occasionSelect = document.getElementById('eventOccasion');
 const specialRequestsInput = document.getElementById('specialRequests');
-const packageCards = Array.from(document.querySelectorAll('[data-package-card]'));
-const packageRadios = Array.from(document.querySelectorAll('input[name="package_id"]'));
+const packageListEl = document.getElementById('packageList');
+const submitBtn = document.getElementById('submitReservationBtn');
 
 const summaryDateEl = document.getElementById('summaryDate');
 const summaryTimeEl = document.getElementById('summaryTime');
@@ -19,14 +25,11 @@ const summarySubtotalEl = document.getElementById('summarySubtotal');
 const summaryTaxEl = document.getElementById('summaryTax');
 const summaryTotalEl = document.getElementById('summaryTotal');
 const errorEl = document.getElementById('reservationError');
-
-/* Modal & Toast */
-const confirmModalBackdrop = document.getElementById('confirmModalBackdrop');
-const confirmModalRef = document.getElementById('confirmModalRef');
-const confirmModalSummary = document.getElementById('confirmModalSummary');
 const toastEl = document.getElementById('actionToast');
 
 let toastTimer = null;
+let packages = [];
+let minDateIso = '';
 
 function showToast(message) {
   if (!toastEl) return;
@@ -38,10 +41,12 @@ function showToast(message) {
   }, 2600);
 }
 
-initNavbar({ onToast: showToast });
-
-function formatRupiah(amount) {
-  return `Rp. ${Math.round(amount).toLocaleString('id-ID')},-`;
+function showError(message) {
+  if (errorEl) {
+    errorEl.textContent = message;
+    errorEl.hidden = false;
+  }
+  showToast(message);
 }
 
 function formatDisplayDate(isoDate) {
@@ -55,24 +60,39 @@ function formatDisplayDate(isoDate) {
   });
 }
 
-/* ==========================================================================
-   Live Reservation Summary & Price Calculation
-   ========================================================================== */
+function getMinBookingDateIso() {
+  const minDate = new Date();
+  minDate.setDate(minDate.getDate() + 2);
+  return formatLocalIsoDate(minDate);
+}
+
 function getSelectedPackage() {
-  const checked = packageRadios.find((r) => r.checked);
-  if (!checked) return null;
-  return {
-    package_id: checked.value,
-    name: checked.getAttribute('data-name') || checked.value,
-    unit_price: Number(checked.getAttribute('data-price')) || 0,
-    pricing_mode: checked.getAttribute('data-pricing-mode') || 'flat',
-  };
+  const checked = form?.querySelector('input[name="payment_method"]');
+  void checked;
+  const radio = packageListEl?.querySelector('input[name="package_id"]:checked');
+  if (!radio) return null;
+  const menuId = Number(radio.value);
+  return packages.find((p) => p.menu_id === menuId) || null;
+}
+
+function getSelectedPaymentMethod() {
+  return form?.querySelector('input[name="payment_method"]:checked')?.value || 'QRIS';
+}
+
+function syncPaymentOptionCards() {
+  const method = getSelectedPaymentMethod();
+  document.querySelectorAll('[data-res-payment-card]').forEach((card) => {
+    card.classList.toggle(
+      'res-payment-option--selected',
+      card.getAttribute('data-res-payment-card') === method
+    );
+  });
 }
 
 function updateSummary() {
   const dateVal = eventDateInput?.value || '';
   const timeVal = eventTimeInput?.value || '';
-  const guests = Math.max(0, Number(guestCountInput?.value) || 0);
+  const guests = Math.max(0, Math.floor(Number(guestCountInput?.value) || 0));
   const pkg = getSelectedPackage();
 
   if (summaryDateEl) summaryDateEl.textContent = formatDisplayDate(dateVal);
@@ -84,29 +104,86 @@ function updateSummary() {
     summaryPackageEl.textContent = pkg ? pkg.name : 'Not selected';
   }
 
-  let subtotal = 0;
-  if (pkg) {
-    subtotal =
-      pkg.pricing_mode === 'per-guest'
-        ? pkg.unit_price * Math.max(1, guests)
-        : pkg.unit_price;
+  if (pkg && guestCountInput) {
+    guestCountInput.min = String(pkg.minimum_order);
+    if (guestCountHintEl) {
+      guestCountHintEl.textContent = `Minimum ${pkg.minimum_order} guests required for ${pkg.name}.`;
+    }
   }
 
+  const effectiveGuests = guests > 0 ? guests : 0;
+  const subtotal = pkg ? Math.round((Number(pkg.price) || 0) * effectiveGuests) : 0;
   const tax = Math.round(subtotal * 0.1);
   const total = subtotal + tax;
 
-  if (summarySubtotalEl) summarySubtotalEl.textContent = formatRupiah(subtotal);
-  if (summaryTaxEl) summaryTaxEl.textContent = formatRupiah(tax);
-  if (summaryTotalEl) summaryTotalEl.textContent = formatRupiah(total);
+  if (summarySubtotalEl) summarySubtotalEl.textContent = formatRp(subtotal);
+  if (summaryTaxEl) summaryTaxEl.textContent = formatRp(tax);
+  if (summaryTotalEl) summaryTotalEl.textContent = formatRp(total);
 
-  packageCards.forEach((card) => {
+  packageListEl?.querySelectorAll('[data-package-card]').forEach((card) => {
     const radio = card.querySelector('input[type="radio"]');
     card.classList.toggle('package-card--selected', Boolean(radio?.checked));
   });
 
   if (errorEl) errorEl.hidden = true;
+  syncPaymentOptionCards();
 
   return { subtotal, tax, total, guests, pkg };
+}
+
+function renderPackages() {
+  if (!packageListEl) return;
+  if (!packages.length) {
+    packageListEl.innerHTML =
+      '<p class="res-loading">No catering packages are currently available. Please contact Mojo Kitchen Malang.</p>';
+    if (submitBtn) submitBtn.disabled = true;
+    updateSummary();
+    return;
+  }
+
+  const urlPkg = Number(new URLSearchParams(window.location.search).get('package'));
+  const defaultPkg =
+    packages.find((p) => p.menu_id === urlPkg) || packages[0];
+
+  packageListEl.innerHTML = packages
+    .map((pkg) => {
+      const checked = pkg.menu_id === defaultPkg.menu_id;
+      const safeName = escapeHtml(pkg.name);
+      const safeImg = escapeHtml(safeImageUrl(pkg.image_url));
+      const minOrder = Math.max(1, Number(pkg.minimum_order) || 1);
+      return `
+        <label class="package-card${checked ? ' package-card--selected' : ''}" data-package-card>
+          <input
+            type="radio"
+            name="package_id"
+            value="${escapeHtml(pkg.menu_id)}"
+            class="package-card__radio"
+            ${checked ? 'checked' : ''}
+          />
+          <span class="package-card__indicator" aria-hidden="true">
+            <span class="package-card__dot"></span>
+          </span>
+          <div class="package-card__thumb">
+            <img src="${safeImg}" alt="${safeName}" width="128" height="128" loading="lazy" />
+          </div>
+          <div class="package-card__details">
+            <div>
+              <h3 class="package-card__title">${safeName}</h3>
+              <p class="package-card__desc">${escapeHtml(pkg.description || '')}</p>
+              <span class="package-card__badge">Min. ${escapeHtml(minOrder)} guests</span>
+            </div>
+            <p class="package-card__price">${escapeHtml(formatRp(pkg.price))} / guest</p>
+          </div>
+        </label>
+      `;
+    })
+    .join('');
+
+  if (guestCountInput && !guestCountInput.value) {
+    guestCountInput.value = String(defaultPkg.minimum_order);
+  }
+  if (submitBtn) submitBtn.disabled = false;
+  updateSummary();
 }
 
 [eventDateInput, eventTimeInput, guestCountInput, occasionSelect].forEach((el) => {
@@ -114,113 +191,126 @@ function updateSummary() {
   el?.addEventListener('change', updateSummary);
 });
 
-packageRadios.forEach((radio) => {
-  radio.addEventListener('change', updateSummary);
+packageListEl?.addEventListener('change', (event) => {
+  if (event.target.matches('input[name="package_id"]')) {
+    const pkg = getSelectedPackage();
+    if (pkg && guestCountInput && Number(guestCountInput.value || 0) < pkg.minimum_order) {
+      guestCountInput.value = String(pkg.minimum_order);
+    }
+    updateSummary();
+  }
 });
 
-/* Form Submission (PostgreSQL-ready reservation payload) */
+form?.querySelectorAll('input[name="payment_method"]').forEach((radio) => {
+  radio.addEventListener('change', syncPaymentOptionCards);
+});
+
 form?.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (errorEl) errorEl.hidden = true;
+
+  const profile = await getVerifiedSessionProfile();
+  if (!profile) {
+    showError('Please log in to confirm your reservation and proceed to payment.');
+    window.setTimeout(() => {
+      const returnTo = encodeURIComponent('/customer/reservation.html');
+      window.location.href = `/customer/login.html?error=auth_required&returnTo=${returnTo}`;
+    }, 650);
+    return;
+  }
 
   const event_date = eventDateInput?.value || '';
   const event_time = eventTimeInput?.value || '';
-  const guest_count = Number(guestCountInput?.value) || 0;
-  const occasion = occasionSelect?.value || '';
+  const guest_count = Math.floor(Number(guestCountInput?.value) || 0);
+  const occasion = (occasionSelect?.value || '').trim();
   const special_notes = (specialRequestsInput?.value || '').trim();
-  const { subtotal, tax, total, pkg } = updateSummary();
+  const payment_method = getSelectedPaymentMethod();
+  const { pkg } = updateSummary();
 
-  if (!event_date || !event_time || guest_count < 1 || !occasion) {
-    if (errorEl) {
-      errorEl.textContent = 'Please complete Date, Time, Number of Guests, and Occasion.';
-      errorEl.hidden = false;
-    }
+  if (!event_date || event_date < minDateIso) {
+    showError(`Reservations must be booked at least H-2 (earliest date: ${formatDisplayDate(minDateIso)}).`);
     return;
   }
-
+  if (!event_time || event_time < '07:00' || event_time > '16:00') {
+    showError('Event time must be within Mojo Kitchen operating hours (07:00 – 16:00 WIB).');
+    return;
+  }
+  if (!occasion) {
+    showError('Please choose the occasion for your event.');
+    return;
+  }
   if (!pkg) {
-    if (errorEl) {
-      errorEl.textContent = 'Please select one catering package before confirming.';
-      errorEl.hidden = false;
-    }
+    showError('Please select a catering package.');
+    return;
+  }
+  if (guest_count < pkg.minimum_order || guest_count > 1000) {
+    showError(`"${pkg.name}" requires between ${pkg.minimum_order} and 1000 guests.`);
+    return;
+  }
+  if (payment_method !== 'QRIS' && payment_method !== 'BANK_TRANSFER') {
+    showError('Reservations require QRIS or Bank Transfer full payment.');
     return;
   }
 
-  const reservation_code = `RES-DEMO-${Date.now()}`;
-  const menuIds = {
-    'Tumpeng Nusantara Packages': 1,
-    'Mini Tumpeng Personal': 3,
-    'Nasi Kuning Box': 4,
-  };
-  const reservationPayload = {
-    reservation_code,
-    menu_id: menuIds[pkg.name],
+  if (submitBtn) submitBtn.disabled = true;
+  const res = await createReservationAtomic({
+    menu_id: pkg.menu_id,
+    occasion,
     event_date,
     event_time,
     guest_count,
-    occasion,
-    package_name: pkg.name,
     special_notes,
-    subtotal,
-    tax_amount: tax,
-    total_amount: total,
-    created_at: new Date().toISOString(),
-  };
+    payment_method,
+  });
 
-  if (!reservationPayload.menu_id) {
-    if (errorEl) {
-      errorEl.textContent = 'The selected package is not available for booking. Please choose another package.';
-      errorEl.hidden = false;
-    }
+  if (!res.ok || !res.data) {
+    showError(res.error || 'Unable to submit reservation. Please try another slot or try again.');
+    if (submitBtn) submitBtn.disabled = false;
     return;
   }
 
-  const submitButton = form.querySelector('button[type="submit"]');
-  if (submitButton) submitButton.disabled = true;
-  const result = await saveReservation(reservationPayload);
-  if (!result.saved) {
-    if (errorEl) {
-      errorEl.textContent = 'Unable to save this reservation. Please check your browser storage and try again.';
-      errorEl.hidden = false;
+  try {
+    localStorage.setItem('mojoActivePayment', JSON.stringify(res.data));
+  } catch {
+    // ignore storage errors
+  }
+
+  const targetPage =
+    payment_method === 'BANK_TRANSFER' ? '/customer/payment-bank.html' : '/customer/payment-qris.html';
+  window.location.href = `${targetPage}?reservation=${encodeURIComponent(res.data.order_code)}`;
+});
+
+async function initReservationPage() {
+  initNavbar({ onToast: showToast });
+
+  minDateIso = getMinBookingDateIso();
+  if (eventDateInput) {
+    eventDateInput.min = minDateIso;
+    if (!eventDateInput.value || eventDateInput.value < minDateIso) {
+      eventDateInput.value = minDateIso;
     }
-    if (submitButton) submitButton.disabled = false;
-    return;
+  }
+  if (eventDateHintEl) {
+    eventDateHintEl.textContent = `Earliest available date: ${formatDisplayDate(minDateIso)} (H-2)`;
   }
 
-  if (confirmModalRef) confirmModalRef.textContent = `Booking ID: #${reservation_code}`;
-  if (confirmModalSummary) {
-    confirmModalSummary.innerHTML = `
-      <div><strong>Date &amp; Time:</strong> ${formatDisplayDate(event_date)} at ${event_time}</div>
-      <div><strong>Guests:</strong> ${guest_count} guest${guest_count > 1 ? 's' : ''} (${escapeHtml(occasion)})</div>
-      <div><strong>Package:</strong> ${escapeHtml(pkg.name)}</div>
-      ${special_notes ? `<div><strong>Notes:</strong> ${escapeHtml(special_notes)}</div>` : ''}
-      <div style="margin-top:8px;font-weight:700;color:#16a34a;">Total: ${formatRupiah(total)}</div>
-    `;
-  }
-  if (confirmModalBackdrop) confirmModalBackdrop.hidden = false;
-  if (result.source === 'local') showToast('Reservation saved on this device. Sign in to sync it with Supabase.');
-  if (submitButton) submitButton.disabled = false;
-});
+  const [profile, catalogResult] = await Promise.all([
+    getVerifiedSessionProfile(),
+    fetchMenuCatalog().catch((err) => {
+      console.error('Failed to load reservation packages:', err);
+      return null;
+    }),
+  ]);
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character]);
+  if (authNoticeEl) {
+    authNoticeEl.hidden = Boolean(profile);
+  }
+
+  const rawMenus = catalogResult?.menus || [];
+  packages = rawMenus.filter(
+    (item) => Number(item.category_id) === 1 && item.price !== null && Number(item.price) > 0
+  );
+  renderPackages();
 }
 
-confirmModalBackdrop?.addEventListener('click', (e) => {
-  if (e.target === confirmModalBackdrop) {
-    confirmModalBackdrop.hidden = true;
-  }
-});
-
-// Set minimum selectable date to today
-if (eventDateInput) {
-  const today = new Date().toISOString().split('T')[0];
-  eventDateInput.min = today;
-}
-
-updateSummary();
+void initReservationPage();

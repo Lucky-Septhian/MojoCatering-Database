@@ -3,39 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Orders &amp; Transactions — Mojo Kitchen Admin</title>
+    <title>Operations: Orders &amp; Reservations — Mojo Kitchen Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/admin.css" />
   </head>
   <body data-admin-page="orders">
     <div class="admin-shell">
-      <aside class="admin-sidebar" aria-label="Admin navigation">
+      <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" hidden></div>
+
+      <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
         <div>
           <a href="/admin/dashboard.html" class="admin-brand">
             Mojo<br />Kitchen<span class="admin-brand__dot"></span>
           </a>
-          <p class="admin-nav-caption">Menu</p>
+          <p class="admin-nav-caption">Operations</p>
           <nav class="admin-nav">
-            <a href="/admin/dashboard.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Dashboard</span></span></a>
-            <a href="/admin/menu.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Product</span></span><span>&#9662;</span></a>
+            <a href="/admin/dashboard.html" class="admin-nav__link">
+              <span class="admin-nav__link-left"><span>Dashboard</span></span>
+            </a>
+            <a href="/admin/menu.html" class="admin-nav__link">
+              <span class="admin-nav__link-left"><span>Menu Catalog</span></span>
+            </a>
             <div class="admin-nav__sublist">
-              <a href="/admin/menu.html" class="admin-nav__sublink">Menu</a>
+              <a href="/admin/menu.html" class="admin-nav__sublink">All Menu</a>
               <a href="/admin/menu.html?action=add" class="admin-nav__sublink">Add Menu</a>
             </div>
-            <a href="/admin/orders.html" class="admin-nav__link admin-nav__link--active"><span class="admin-nav__link-left"><span>Order</span></span><span>&#9662;</span></a>
+            <a href="/admin/orders.html" class="admin-nav__link admin-nav__link--active" aria-current="page">
+              <span class="admin-nav__link-left"><span>Operations</span></span>
+            </a>
             <div class="admin-nav__sublist">
-              <a href="/admin/orders.html" class="admin-nav__sublink admin-nav__sublink--active">Transaction</a>
-              <a href="/admin/orders.html?tab=invoices" class="admin-nav__sublink">Invoices</a>
-              <a href="/admin/orders.html?tab=create" class="admin-nav__sublink">Create Invoice</a>
+              <a href="/admin/orders.html" class="admin-nav__sublink admin-nav__sublink--active" id="sideOrdersSublink">Orders &amp; Payments</a>
+              <a href="/admin/orders.html?tab=reservations" class="admin-nav__sublink" id="sideResSublink">Reservations</a>
             </div>
-            <a href="/admin/users.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Users</span></span></a>
-            <a href="/admin/report.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Report</span></span></a>
-            <a href="/admin/settings.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Setting</span></span></a>
+            <a href="/admin/users.html" class="admin-nav__link">
+              <span class="admin-nav__link-left"><span>Users &amp; Roles</span></span>
+            </a>
+            <a href="/admin/report.html" class="admin-nav__link">
+              <span class="admin-nav__link-left"><span>Sales Report</span></span>
+            </a>
+            <a href="/admin/settings.html" class="admin-nav__link">
+              <span class="admin-nav__link-left"><span>Store Policies</span></span>
+            </a>
           </nav>
         </div>
         <p class="admin-sidebar__footer">&copy; 2026 Mojo Kitchen</p>
@@ -44,25 +57,29 @@
       <div class="admin-body">
         <header class="admin-topbar">
           <div class="admin-topbar__left">
+            <button type="button" class="admin-menu-toggle" id="adminSidebarToggle" aria-label="Toggle navigation" aria-expanded="false">
+              &#9776;
+            </button>
             <div class="admin-search">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#6B7280" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
-              <input type="search" id="adminSearchInput" placeholder="Search orders or customers..." aria-label="Search orders" />
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="#6B7280" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="search" id="adminSearchInput" placeholder="Search orders, reservations, or customers..." aria-label="Search orders or reservations" />
             </div>
           </div>
           <div class="admin-topbar__right">
-            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Notifications">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Pending verifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="topbar-bell-badge" id="adminBellBadge" hidden>0</span>
             </button>
             <div class="admin-user-wrap">
-              <button type="button" class="admin-user-btn" id="adminUserBtn">
+              <button type="button" class="admin-user-btn" id="adminUserBtn" aria-haspopup="menu" aria-expanded="false">
                 <img src="/images/icon-account.svg" alt="" width="34" height="34" />
-                <span id="adminUserName">Admin Demo</span>
-                <span>&#9662;</span>
+                <span id="adminUserName">Admin</span>
+                <span aria-hidden="true">&#9662;</span>
               </button>
-              <div class="admin-dropdown" id="adminDropdown" hidden>
-                <a href="/customer/index.html" class="admin-dropdown__item">Customer Homepage</a>
-                <a href="/courier/dashboard.html" class="admin-dropdown__item">Courier Portal</a>
-                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn">Logout</button>
+              <div class="admin-dropdown" id="adminDropdown" role="menu" hidden>
+                <a href="/customer/profile.html" class="admin-dropdown__item" role="menuitem">My Profile</a>
+                <a href="/customer/index.html" class="admin-dropdown__item" role="menuitem">Customer Homepage</a>
+                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn" role="menuitem">Logout</button>
               </div>
             </div>
           </div>
@@ -70,24 +87,39 @@
 
         <main class="admin-content">
           <div class="admin-header-row">
-            <h1 class="admin-page-title">Orders, Payment Validation &amp; Courier Assignment</h1>
-            <select id="orderStatusFilter" class="table-select" style="height:36px;padding:0 12px;">
-              <option value="All">All Statuses</option>
-              <option value="Pending">Pending</option>
-              <option value="Paid">Paid</option>
-              <option value="Preparing">Preparing</option>
-              <option value="On Delivery">On Delivery</option>
-              <option value="Completed">Completed</option>
-            </select>
+            <h1 class="admin-page-title">Orders, Reservations &amp; Payment Verification</h1>
+            <div class="admin-tabs" role="tablist" aria-label="Operations view">
+              <button type="button" class="admin-tab admin-tab--active" id="ordersTabBtn" data-ops-tab="orders" role="tab" aria-selected="true">
+                Orders &amp; Payments
+              </button>
+              <button type="button" class="admin-tab" id="reservationsTabBtn" data-ops-tab="reservations" role="tab" aria-selected="false">
+                Catering Reservations
+              </button>
+            </div>
           </div>
 
-          <section class="panel-card">
+          <!-- Orders & Payments Panel -->
+          <section class="panel-card" id="ordersPanel" role="tabpanel" aria-labelledby="ordersTabBtn">
+            <div class="panel-card__head">
+              <h2 class="panel-card__title">Catering Orders</h2>
+              <select id="orderStatusFilter" class="table-select table-select--filter" aria-label="Filter orders by status">
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Paid">Paid</option>
+                <option value="Rejected">Rejected</option>
+                <option value="Refunded">Refunded</option>
+                <option value="Preparing">Preparing</option>
+                <option value="On Delivery">On Delivery</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+              </select>
+            </div>
             <div class="admin-table-wrap">
               <table class="admin-table">
                 <thead>
                   <tr>
                     <th>Order ID</th>
-                    <th>Customer</th>
+                    <th>Customer &amp; Schedule</th>
                     <th>Menu Summary</th>
                     <th>Amount</th>
                     <th>Payment</th>
@@ -95,11 +127,67 @@
                     <th>Assigned Courier</th>
                   </tr>
                 </thead>
-                <tbody id="adminOrdersBody"></tbody>
+                <tbody id="adminOrdersBody">
+                  <tr>
+                    <td colspan="7" class="admin-empty-cell">Loading orders...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Reservations Panel -->
+          <section class="panel-card" id="reservationsPanel" role="tabpanel" aria-labelledby="reservationsTabBtn" hidden>
+            <div class="panel-card__head">
+              <h2 class="panel-card__title">Event Catering Reservations</h2>
+              <select id="resStatusFilter" class="table-select table-select--filter" aria-label="Filter reservations by status">
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Confirmed">Confirmed</option>
+                <option value="Completed">Completed</option>
+                <option value="Cancelled">Cancelled</option>
+                <option value="Rejected">Payment Rejected</option>
+                <option value="Refunded">Payment Refunded</option>
+              </select>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Customer</th>
+                    <th>Event Date &amp; Time</th>
+                    <th>Package &amp; Guests</th>
+                    <th>Amount</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="adminReservationsBody">
+                  <tr>
+                    <td colspan="7" class="admin-empty-cell">Loading reservations...</td>
+                  </tr>
+                </tbody>
               </table>
             </div>
           </section>
         </main>
+      </div>
+    </div>
+
+    <!-- Payment Proof Preview Modal -->
+    <div class="admin-modal-backdrop" id="proofModalBackdrop" hidden>
+      <div class="admin-modal admin-modal--wide" role="dialog" aria-modal="true" aria-labelledby="proofModalTitle">
+        <div class="admin-modal__head">
+          <h2 class="panel-card__title" id="proofModalTitle">Payment Proof Preview</h2>
+          <button type="button" class="admin-modal__close" id="proofModalClose" aria-label="Close preview">&times;</button>
+        </div>
+        <div id="proofModalBody" class="proof-modal-body"></div>
+        <div class="admin-modal__actions">
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn-admin-green" id="proofOpenTabLink">
+            Open Full File
+          </a>
+        </div>
       </div>
     </div>
 

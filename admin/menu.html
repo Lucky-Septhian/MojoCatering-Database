@@ -3,39 +3,40 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Manage Menu — Mojo Kitchen Admin</title>
+    <title>Menu Catalog — Mojo Kitchen Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/admin.css" />
   </head>
   <body data-admin-page="menu">
     <div class="admin-shell">
-      <aside class="admin-sidebar" aria-label="Admin navigation">
+      <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" hidden></div>
+
+      <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
         <div>
           <a href="/admin/dashboard.html" class="admin-brand">
             Mojo<br />Kitchen<span class="admin-brand__dot"></span>
           </a>
-          <p class="admin-nav-caption">Menu</p>
+          <p class="admin-nav-caption">Operations</p>
           <nav class="admin-nav">
             <a href="/admin/dashboard.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Dashboard</span></span></a>
-            <a href="/admin/menu.html" class="admin-nav__link admin-nav__link--active"><span class="admin-nav__link-left"><span>Product</span></span><span>&#9662;</span></a>
+            <a href="/admin/menu.html" class="admin-nav__link admin-nav__link--active" aria-current="page"><span class="admin-nav__link-left"><span>Menu Catalog</span></span></a>
             <div class="admin-nav__sublist">
-              <a href="/admin/menu.html" class="admin-nav__sublink admin-nav__sublink--active">Menu</a>
+              <a href="/admin/menu.html" class="admin-nav__sublink admin-nav__sublink--active">All Menu</a>
               <a href="/admin/menu.html?action=add" class="admin-nav__sublink">Add Menu</a>
             </div>
-            <a href="/admin/orders.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Order</span></span><span>&#9662;</span></a>
+            <a href="/admin/orders.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Operations</span></span></a>
             <div class="admin-nav__sublist">
-              <a href="/admin/orders.html" class="admin-nav__sublink">Transaction</a>
-              <a href="/admin/orders.html?tab=invoices" class="admin-nav__sublink">Invoices</a>
-              <a href="/admin/orders.html?tab=create" class="admin-nav__sublink">Create Invoice</a>
+              <a href="/admin/orders.html" class="admin-nav__sublink">Orders &amp; Payments</a>
+              <a href="/admin/orders.html?tab=reservations" class="admin-nav__sublink">Reservations</a>
             </div>
-            <a href="/admin/users.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Users</span></span></a>
-            <a href="/admin/report.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Report</span></span></a>
-            <a href="/admin/settings.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Setting</span></span></a>
+            <a href="/admin/users.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Users &amp; Roles</span></span></a>
+            <a href="/admin/report.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Sales Report</span></span></a>
+            <a href="/admin/settings.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Store Policies</span></span></a>
           </nav>
         </div>
         <p class="admin-sidebar__footer">&copy; 2026 Mojo Kitchen</p>
@@ -44,25 +45,29 @@
       <div class="admin-body">
         <header class="admin-topbar">
           <div class="admin-topbar__left">
+            <button type="button" class="admin-menu-toggle" id="adminSidebarToggle" aria-label="Toggle navigation" aria-expanded="false">
+              &#9776;
+            </button>
             <div class="admin-search">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#6B7280" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="#6B7280" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/></svg>
               <input type="search" id="adminSearchInput" placeholder="Search menu items..." aria-label="Search menu items" />
             </div>
           </div>
           <div class="admin-topbar__right">
-            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Notifications">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Pending verifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="topbar-bell-badge" id="adminBellBadge" hidden>0</span>
             </button>
             <div class="admin-user-wrap">
-              <button type="button" class="admin-user-btn" id="adminUserBtn">
+              <button type="button" class="admin-user-btn" id="adminUserBtn" aria-haspopup="menu" aria-expanded="false">
                 <img src="/images/icon-account.svg" alt="" width="34" height="34" />
-                <span id="adminUserName">Admin Demo</span>
-                <span>&#9662;</span>
+                <span id="adminUserName">Admin</span>
+                <span aria-hidden="true">&#9662;</span>
               </button>
-              <div class="admin-dropdown" id="adminDropdown" hidden>
-                <a href="/customer/index.html" class="admin-dropdown__item">Customer Homepage</a>
-                <a href="/courier/dashboard.html" class="admin-dropdown__item">Courier Portal</a>
-                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn">Logout</button>
+              <div class="admin-dropdown" id="adminDropdown" role="menu" hidden>
+                <a href="/customer/profile.html" class="admin-dropdown__item" role="menuitem">My Profile</a>
+                <a href="/customer/index.html" class="admin-dropdown__item" role="menuitem">Customer Homepage</a>
+                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn" role="menuitem">Logout</button>
               </div>
             </div>
           </div>
@@ -71,10 +76,22 @@
         <main class="admin-content">
           <div class="admin-header-row">
             <h1 class="admin-page-title">Menu Catalog Management</h1>
-            <button type="button" class="btn-admin-green" id="openAddMenuBtn">+ Add Menu</button>
+            <div class="admin-filters-bar">
+              <select id="menuCategoryFilter" class="table-select table-select--filter" aria-label="Filter menu by category">
+                <option value="All">All Categories</option>
+              </select>
+              <select id="menuStatusFilter" class="table-select table-select--filter" aria-label="Filter menu by status">
+                <option value="All">All Status</option>
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+              <button type="button" class="btn-admin-green" id="openAddMenuBtn">+ Add Menu</button>
+            </div>
           </div>
 
-          <section class="admin-menu-grid" id="adminMenuGrid" aria-label="Admin menu list"></section>
+          <section class="admin-menu-grid" id="adminMenuGrid" aria-label="Admin menu list">
+            <p class="admin-empty-text">Loading menu catalog...</p>
+          </section>
         </main>
       </div>
     </div>
@@ -82,7 +99,10 @@
     <!-- Add / Edit Menu Modal -->
     <div class="admin-modal-backdrop" id="menuModalBackdrop" hidden>
       <div class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="menuModalTitle">
-        <h2 class="panel-card__title" id="menuModalTitle">Add New Menu Item</h2>
+        <div class="admin-modal__head">
+          <h2 class="panel-card__title" id="menuModalTitle">Add New Menu Item</h2>
+          <button type="button" class="admin-modal__close" id="closeMenuModalBtn" aria-label="Close modal">&times;</button>
+        </div>
         <form class="admin-form" id="adminMenuForm">
           <div class="admin-field">
             <label for="menuName">Menu Name</label>
@@ -91,21 +111,48 @@
           <div class="admin-field">
             <label for="menuCategory">Category</label>
             <select id="menuCategory" name="menuCategory">
-              <option value="Packages">Packages</option>
-              <option value="Main Dishes">Main Dishes</option>
-              <option value="Side Dishes">Side Dishes</option>
-              <option value="Special Pre-Order">Special Pre-Order</option>
+              <option value="1">Packages</option>
+              <option value="2">Main Dishes</option>
+              <option value="3">Side Dishes</option>
+              <option value="4">Special Pre-Order</option>
             </select>
           </div>
+          <div class="admin-form-row-2">
+            <div class="admin-field">
+              <label for="menuPrice">Price (Rp)</label>
+              <input type="number" id="menuPrice" name="menuPrice" min="0" placeholder="60000" />
+            </div>
+            <div class="admin-field">
+              <label for="menuPriceLabel">Price Label</label>
+              <input type="text" id="menuPriceLabel" name="menuPriceLabel" placeholder="Start From Rp60.000/Person" />
+            </div>
+          </div>
+          <div class="admin-form-row-3">
+            <div class="admin-field">
+              <label for="menuStock">Daily Capacity</label>
+              <input type="number" id="menuStock" name="menuStock" min="0" value="50" required />
+            </div>
+            <div class="admin-field">
+              <label for="menuMinOrder">Min. Order</label>
+              <input type="number" id="menuMinOrder" name="menuMinOrder" min="1" value="1" required />
+            </div>
+            <div class="admin-field">
+              <label for="menuStatus">Status</label>
+              <select id="menuStatus" name="menuStatus">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
           <div class="admin-field">
-            <label for="menuPrice">Price (Rp)</label>
-            <input type="number" id="menuPrice" name="menuPrice" min="1000" placeholder="150000" required />
+            <label for="menuImage">Image Path / URL</label>
+            <input type="text" id="menuImage" name="menuImage" placeholder="/images/menu-tumpeng-nusantara-78e0a6.png" />
           </div>
           <div class="admin-field">
             <label for="menuDesc">Description</label>
             <textarea id="menuDesc" name="menuDesc" rows="3" placeholder="Short description of the dish..."></textarea>
           </div>
-          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;">
+          <div class="admin-modal__actions">
             <button type="button" class="btn-admin-outline" id="cancelMenuModalBtn">Cancel</button>
             <button type="submit" class="btn-admin-green">Save Menu</button>
           </div>

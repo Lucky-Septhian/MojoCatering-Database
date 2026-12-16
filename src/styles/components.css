@@ -1,0 +1,745 @@
+/* ==========================================================================
+   Mojo Kitchen — Shared UI Component Primitives
+   Pill CTAs, Editorial Eyebrows, Ghost Arrow Links, Step Bars, Modals & Footer
+   ========================================================================== */
+
+/* 1. Pill Buttons (DESIGN.md 9999px pill discipline, min 46px comfortable touch) */
+.mk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 12px 24px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid transparent;
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--ease-fast), border-color var(--ease-fast),
+    color var(--ease-fast), transform var(--ease-fast), box-shadow var(--ease-fast);
+}
+
+.mk-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.mk-btn:disabled,
+.mk-btn[aria-disabled='true'] {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Primary Structural CTA — Deep Pandan Forest */
+.mk-btn--primary {
+  background: var(--brand-forest);
+  color: var(--ink-inverse);
+}
+
+.mk-btn--primary:hover:not(:disabled) {
+  background: var(--brand-forest-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+/* High-Conversion Action CTA — Golden Turmeric Glow + Forest Shadow Ink */
+.mk-btn--turmeric {
+  background: var(--brand-turmeric);
+  color: var(--ink-primary);
+  border-color: rgba(14, 23, 18, 0.08);
+}
+
+.mk-btn--turmeric:hover:not(:disabled) {
+  background: var(--brand-turmeric-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Heritage Accent / Urgent CTA */
+.mk-btn--crimson {
+  background: var(--brand-forest);
+  color: var(--ink-inverse);
+}
+
+.mk-btn--crimson:hover:not(:disabled) {
+  background: var(--brand-forest-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Pill Outline Button — Forest Border */
+.mk-btn--outline {
+  background: transparent;
+  color: var(--brand-forest);
+  border-color: var(--brand-forest);
+}
+
+.mk-btn--outline:hover:not(:disabled) {
+  background: var(--brand-forest);
+  color: var(--ink-inverse);
+}
+
+.mk-btn--outline-light {
+  background: transparent;
+  color: var(--ink-on-forest);
+  border-color: rgba(245, 243, 232, 0.45);
+}
+
+.mk-btn--outline-light:hover:not(:disabled) {
+  background: rgba(245, 243, 232, 0.12);
+  border-color: var(--ink-on-forest);
+}
+
+/* Destructive Button */
+.mk-btn--danger {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+  border-color: var(--brand-terracotta-border);
+}
+
+.mk-btn--danger:hover:not(:disabled) {
+  background: var(--brand-terracotta);
+  color: var(--ink-inverse);
+  border-color: var(--brand-terracotta);
+}
+
+.mk-btn--ghost {
+  background: transparent;
+  color: var(--ink-secondary);
+}
+
+.mk-btn--ghost:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--ink-primary);
+}
+
+.mk-btn--sm {
+  min-height: 38px;
+  padding: 8px 18px;
+  font-size: 13.5px;
+}
+
+.mk-btn--lg {
+  min-height: 52px;
+  padding: 14px 28px;
+  font-size: 16px;
+}
+
+/* 2. Ghost Text Link with Arrow (DESIGN.md Signature Action Link) */
+.mk-ghost-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  color: var(--ink-primary);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--ease-fast), gap var(--ease-fast);
+}
+
+.mk-ghost-link:hover {
+  color: var(--brand-forest);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  gap: 10px;
+}
+
+/* 3. Editorial Eyebrow Label */
+.mk-eyebrow {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--brand-forest);
+}
+
+/* 4. Form Fields */
+.mk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mk-label {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--ink-primary);
+}
+
+.mk-input,
+.mk-select,
+.mk-textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 15px;
+  border-radius: var(--radius-input);
+  border: 1.5px solid var(--border-default);
+  background: var(--surface);
+  color: var(--ink-primary);
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  line-height: 1.4;
+  transition: border-color var(--ease-fast), box-shadow var(--ease-fast), background-color var(--ease-fast);
+}
+
+.mk-textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.mk-input:focus,
+.mk-select:focus,
+.mk-textarea:focus {
+  outline: none;
+  border-color: var(--brand-forest);
+  box-shadow: 0 0 0 3px rgba(6, 70, 56, 0.14);
+}
+
+.mk-helper {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.mk-error-text {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--status-danger-ink);
+}
+
+/* 5. Status Badges aligned with DB Enums */
+.mk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.mk-badge--pending {
+  background: var(--status-pending-bg);
+  color: var(--status-pending-ink);
+}
+
+.mk-badge--paid,
+.mk-badge--confirmed,
+.mk-badge--completed,
+.mk-badge--delivered,
+.mk-badge--active {
+  background: var(--status-paid-bg);
+  color: var(--status-paid-ink);
+}
+
+.mk-badge--preparing,
+.mk-badge--delivery {
+  background: var(--status-info-bg);
+  color: var(--status-info-ink);
+}
+
+.mk-badge--cancelled,
+.mk-badge--rejected,
+.mk-badge--inactive {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+}
+
+.mk-badge--refunded {
+  background: var(--status-neutral-bg);
+  color: var(--status-neutral-ink);
+}
+
+/* 6. Cards & Alerts */
+.mk-card {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.mk-alert {
+  padding: 13px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.mk-alert--error {
+  background: var(--status-danger-bg);
+  color: var(--status-danger-ink);
+  border-color: var(--brand-terracotta-border);
+}
+
+.mk-alert--success {
+  background: var(--status-paid-bg);
+  color: var(--status-paid-ink);
+  border-color: var(--brand-forest-border);
+}
+
+.mk-alert--warning {
+  background: var(--status-pending-bg);
+  color: var(--status-pending-ink);
+  border-color: var(--brand-turmeric-border);
+}
+
+.mk-alert--info {
+  background: var(--status-info-bg);
+  color: var(--status-info-ink);
+  border-color: #b9d3ef;
+}
+
+/* 7. Empty & Skeleton Loading States */
+.mk-empty {
+  padding: var(--space-10) var(--space-6);
+  border-radius: var(--radius-card);
+  border: 1.5px dashed var(--border-default);
+  background: var(--surface-warm);
+  text-align: center;
+  color: var(--ink-secondary);
+}
+
+.mk-empty__title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.mk-empty__desc {
+  margin: 0 0 var(--space-5);
+  font-size: 14.5px;
+  color: var(--ink-secondary);
+}
+
+.mk-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.mk-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.55),
+      transparent);
+  animation: mk-shimmer 1.3s infinite;
+}
+
+@keyframes mk-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* 8. Accessible Shared Dialog / Modal */
+.mk-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(14, 23, 18, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.mk-modal-backdrop[hidden] {
+  display: none;
+}
+
+.mk-dialog {
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: var(--space-8);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-lg);
+  font-family: var(--font-body);
+}
+
+.mk-dialog__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink-primary);
+}
+
+.mk-dialog__desc {
+  margin: 0 0 var(--space-5);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--ink-secondary);
+}
+
+.mk-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+  flex-wrap: wrap;
+}
+
+/* 9. Unified Toast (supports both .mk-toast and legacy .toast) */
+.mk-toast,
+.toast {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: var(--z-toast);
+  max-width: min(400px, calc(100vw - 32px));
+  padding: 13px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-forest);
+  color: var(--ink-inverse);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity var(--ease-base), transform var(--ease-base);
+}
+
+.mk-toast--visible,
+.toast--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* 10. 3-Step Commerce Progress Bar */
+.mk-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0 auto var(--space-8);
+  padding: 10px 22px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+  list-style: none;
+  flex-wrap: wrap;
+}
+
+.mk-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.mk-step__num,
+.mk-step__dot {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-muted);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mk-step__sep {
+  width: 28px;
+  height: 1.5px;
+  background: var(--border-default);
+}
+
+.mk-step--active {
+  color: var(--ink-primary);
+}
+
+.mk-step--active .mk-step__num,
+.mk-step--active .mk-step__dot {
+  background: var(--brand-turmeric);
+  color: var(--ink-primary);
+}
+
+.mk-step--done {
+  color: var(--brand-forest);
+}
+
+.mk-step--done:hover {
+  text-decoration: underline;
+}
+
+.mk-step--done .mk-step__num,
+.mk-step--done .mk-step__dot {
+  background: var(--brand-forest);
+  color: var(--ink-inverse);
+}
+
+/* 11. Mobile Slide-Over Drawer */
+.mk-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  background: rgba(14, 23, 18, 0.52);
+  backdrop-filter: blur(3px);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.mk-drawer-backdrop[hidden] {
+  display: none;
+}
+
+.mk-drawer {
+  width: min(330px, 88vw);
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--space-6);
+  background: var(--bg-canvas);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font-family: var(--font-body);
+}
+
+.mk-drawer__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.mk-drawer__brand {
+  font-family: var(--font-brand);
+  font-size: 25px;
+  font-weight: 700;
+  color: var(--brand-forest);
+}
+
+.mk-drawer__close {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-default);
+  background: var(--surface);
+  color: var(--ink-primary);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mk-drawer__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mk-drawer__link {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  color: var(--ink-primary);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color var(--ease-fast), color var(--ease-fast);
+}
+
+.mk-drawer__link:hover {
+  background: var(--surface-muted);
+}
+
+.mk-drawer__link--active {
+  background: var(--brand-forest);
+  color: var(--ink-inverse);
+}
+
+.mk-drawer__footer {
+  margin-top: auto;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* 12. Shared Editorial Deep Forest Customer Site Footer */
+.mk-footer {
+  /* margin-top: var(--space-20); */
+  background: var(--brand-forest);
+  color: var(--ink-on-forest);
+  font-family: var(--font-body);
+}
+
+.mk-footer__inner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-16) var(--space-8) var(--space-12);
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr 1.25fr;
+  gap: var(--space-10);
+}
+
+.mk-footer__brand {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-brand);
+  font-size: 30px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.mk-footer__tagline {
+  margin: 0 0 var(--space-5);
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: rgba(245, 243, 232, 0.8);
+  max-width: 320px;
+}
+
+.mk-footer__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-turmeric);
+  color: var(--ink-primary);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color var(--ease-fast), transform var(--ease-fast);
+}
+
+.mk-footer__cta:hover {
+  background: var(--brand-turmeric-hover);
+  transform: translateY(-1px);
+}
+
+.mk-footer__heading {
+  margin: 0 0 var(--space-4);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--brand-turmeric);
+}
+
+.mk-footer__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.mk-footer__link {
+  color: rgba(245, 243, 232, 0.88);
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--ease-fast);
+}
+
+.mk-footer__link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.mk-footer__meta {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(245, 243, 232, 0.82);
+}
+
+.mk-footer__bottom {
+  border-top: 1px solid rgba(245, 243, 232, 0.14);
+  padding: var(--space-5) var(--space-8);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: rgba(245, 243, 232, 0.7);
+}
+
+@media (max-width: 1024px) {
+  .mk-footer__inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: var(--space-6);
+  }
+
+  .mk-footer__bottom {
+    padding-inline: var(--space-6);
+  }
+}
+
+@media (max-width: 600px) {
+  .mk-steps {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+
+  .mk-step__sep {
+    width: 14px;
+  }
+
+  .mk-footer__inner {
+    grid-template-columns: 1fr;
+    padding: var(--space-10) var(--space-4) var(--space-8);
+    gap: var(--space-8);
+  }
+
+  .mk-footer__bottom {
+    padding: var(--space-4);
+  }
+}

@@ -3,39 +3,40 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Settings — Mojo Kitchen Admin</title>
+    <title>Store Policies &amp; Coupons — Mojo Kitchen Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:wght@700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/admin.css" />
   </head>
   <body data-admin-page="settings">
     <div class="admin-shell">
-      <aside class="admin-sidebar" aria-label="Admin navigation">
+      <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop" hidden></div>
+
+      <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
         <div>
           <a href="/admin/dashboard.html" class="admin-brand">
             Mojo<br />Kitchen<span class="admin-brand__dot"></span>
           </a>
-          <p class="admin-nav-caption">Menu</p>
+          <p class="admin-nav-caption">Operations</p>
           <nav class="admin-nav">
             <a href="/admin/dashboard.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Dashboard</span></span></a>
-            <a href="/admin/menu.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Product</span></span><span>&#9662;</span></a>
+            <a href="/admin/menu.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Menu Catalog</span></span></a>
             <div class="admin-nav__sublist">
-              <a href="/admin/menu.html" class="admin-nav__sublink">Menu</a>
+              <a href="/admin/menu.html" class="admin-nav__sublink">All Menu</a>
               <a href="/admin/menu.html?action=add" class="admin-nav__sublink">Add Menu</a>
             </div>
-            <a href="/admin/orders.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Order</span></span><span>&#9662;</span></a>
+            <a href="/admin/orders.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Operations</span></span></a>
             <div class="admin-nav__sublist">
-              <a href="/admin/orders.html" class="admin-nav__sublink">Transaction</a>
-              <a href="/admin/orders.html?tab=invoices" class="admin-nav__sublink">Invoices</a>
-              <a href="/admin/orders.html?tab=create" class="admin-nav__sublink">Create Invoice</a>
+              <a href="/admin/orders.html" class="admin-nav__sublink">Orders &amp; Payments</a>
+              <a href="/admin/orders.html?tab=reservations" class="admin-nav__sublink">Reservations</a>
             </div>
-            <a href="/admin/users.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Users</span></span></a>
-            <a href="/admin/report.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Report</span></span></a>
-            <a href="/admin/settings.html" class="admin-nav__link admin-nav__link--active"><span class="admin-nav__link-left"><span>Setting</span></span></a>
+            <a href="/admin/users.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Users &amp; Roles</span></span></a>
+            <a href="/admin/report.html" class="admin-nav__link"><span class="admin-nav__link-left"><span>Sales Report</span></span></a>
+            <a href="/admin/settings.html" class="admin-nav__link admin-nav__link--active" aria-current="page"><span class="admin-nav__link-left"><span>Store Policies</span></span></a>
           </nav>
         </div>
         <p class="admin-sidebar__footer">&copy; 2026 Mojo Kitchen</p>
@@ -44,52 +45,114 @@
       <div class="admin-body">
         <header class="admin-topbar">
           <div class="admin-topbar__left">
-            <span style="font-size:13px;color:#6b7280;">Store Configuration</span>
+            <button type="button" class="admin-menu-toggle" id="adminSidebarToggle" aria-label="Toggle navigation" aria-expanded="false">
+              &#9776;
+            </button>
+            <span class="admin-topbar__caption">Store Policies, Coupons &amp; Admin Account</span>
           </div>
           <div class="admin-topbar__right">
-            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Notifications">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <button type="button" class="topbar-icon-btn" id="adminBellBtn" aria-label="Pending verifications">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" stroke="#111827" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span class="topbar-bell-badge" id="adminBellBadge" hidden>0</span>
             </button>
             <div class="admin-user-wrap">
-              <button type="button" class="admin-user-btn" id="adminUserBtn">
+              <button type="button" class="admin-user-btn" id="adminUserBtn" aria-haspopup="menu" aria-expanded="false">
                 <img src="/images/icon-account.svg" alt="" width="34" height="34" />
-                <span id="adminUserName">Admin Demo</span>
-                <span>&#9662;</span>
+                <span id="adminUserName">Admin</span>
+                <span aria-hidden="true">&#9662;</span>
               </button>
-              <div class="admin-dropdown" id="adminDropdown" hidden>
-                <a href="/customer/index.html" class="admin-dropdown__item">Customer Homepage</a>
-                <a href="/courier/dashboard.html" class="admin-dropdown__item">Courier Portal</a>
-                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn">Logout</button>
+              <div class="admin-dropdown" id="adminDropdown" role="menu" hidden>
+                <a href="/customer/profile.html" class="admin-dropdown__item" role="menuitem">My Profile</a>
+                <a href="/customer/index.html" class="admin-dropdown__item" role="menuitem">Customer Homepage</a>
+                <button type="button" class="admin-dropdown__item admin-dropdown__item--danger" id="adminLogoutBtn" role="menuitem">Logout</button>
               </div>
             </div>
           </div>
         </header>
 
         <main class="admin-content">
-          <h1 class="admin-page-title">Settings</h1>
-          <section class="panel-card" style="max-width:620px;">
-            <form class="admin-form" id="adminSettingsForm">
-              <div class="admin-field">
-                <label for="storeName">Store Name</label>
-                <input type="text" id="storeName" value="Mojo Kitchen Catering" />
+          <h1 class="admin-page-title">Store Policies &amp; Promo Directory</h1>
+
+          <!-- Active Business Policies (Read-Only aligned with PostgreSQL RPCs) -->
+          <section class="panel-card" aria-labelledby="policiesHeading">
+            <div class="panel-card__head">
+              <h2 class="panel-card__title" id="policiesHeading">Active Business Policies (Enforced in Database)</h2>
+            </div>
+            <div class="policy-grid">
+              <div class="policy-item">
+                <span class="policy-item__label">Service Coverage</span>
+                <strong class="policy-item__val">Kota Malang Only</strong>
               </div>
-              <div class="admin-field">
-                <label for="storeCity">Primary Service Area</label>
-                <input type="text" id="storeCity" value="Malang, East Java" />
+              <div class="policy-item">
+                <span class="policy-item__label">Tax Calculation</span>
+                <strong class="policy-item__val">10% of (Subtotal &minus; Discount)</strong>
               </div>
-              <div class="admin-field">
-                <label for="storeTax">Default Tax Rate (%)</label>
-                <input type="number" id="storeTax" value="10" />
+              <div class="policy-item">
+                <span class="policy-item__label">Delivery Fee</span>
+                <strong class="policy-item__val">Rp 20.000 (Free &gt; Rp 500.000)</strong>
               </div>
-              <div class="admin-field">
-                <label for="storeDelivery">Standard Delivery Fee (Rp)</label>
-                <input type="number" id="storeDelivery" value="40000" />
+              <div class="policy-item">
+                <span class="policy-item__label">Cash on Delivery Limit</span>
+                <strong class="policy-item__val">Max Rp 300.000 (Orders Only)</strong>
               </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;">
-                <a href="/customer/index.html" style="font-size:13px;color:#6b7280;">&larr; Back to Customer Homepage</a>
-                <button type="submit" class="btn-admin-green">Save Settings</button>
+              <div class="policy-item">
+                <span class="policy-item__label">Order Lead Time</span>
+                <strong class="policy-item__val">H-1 Regular &middot; H-2 Special Pre-Order</strong>
               </div>
-            </form>
+              <div class="policy-item">
+                <span class="policy-item__label">Event Reservations</span>
+                <strong class="policy-item__val">H-2 &middot; 07:00&ndash;16:00 WIB &middot; Max 5/Slot</strong>
+              </div>
+              <div class="policy-item">
+                <span class="policy-item__label">Payment Window</span>
+                <strong class="policy-item__val">15 Minutes (Auto-Cancel on Expiry)</strong>
+              </div>
+              <div class="policy-item">
+                <span class="policy-item__label">Courier Payout</span>
+                <strong class="policy-item__val">100% of Order Delivery Fee</strong>
+              </div>
+            </div>
+          </section>
+
+          <!-- Promo Coupons Directory -->
+          <section class="panel-card" aria-labelledby="couponsHeading">
+            <div class="panel-card__head">
+              <h2 class="panel-card__title" id="couponsHeading">Promo Coupons Directory</h2>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Description</th>
+                    <th>Discount</th>
+                    <th>Min. Purchase</th>
+                    <th>Max Cap</th>
+                    <th>Usage Limit</th>
+                    <th>Valid Period</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="adminCouponsBody">
+                  <tr>
+                    <td colspan="8" class="admin-empty-cell">Loading coupons...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Admin Account Shortcut -->
+          <section class="panel-card" aria-labelledby="adminAccountHeading">
+            <div class="panel-card__head">
+              <h2 class="panel-card__title" id="adminAccountHeading">Administrator Account</h2>
+            </div>
+            <p class="admin-empty-text">Update your personal name, phone number, or password in the shared profile portal.</p>
+            <div class="admin-account-actions">
+              <a href="/customer/profile.html" class="btn-admin-green">Edit My Profile</a>
+              <a href="/customer/profile-security.html" class="btn-admin-outline">Security &amp; Password</a>
+              <a href="/customer/index.html" class="btn-admin-outline">Customer Storefront</a>
+            </div>
           </section>
         </main>
       </div>
